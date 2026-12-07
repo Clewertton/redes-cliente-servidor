@@ -1,0 +1,1651 @@
+% ============================================================================
+%  Relatório do Projeto de Redes de Computadores - Cliente-Servidor FTP
+%  Formatação: ABNT NBR 14724:2024, NBR 10520:2023 (autor-data), NBR 6023:2018
+%  Tema de cores: azul.  Compilar com:  latexmk -xelatex relatorio.tex
+% ============================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ---------------------------------------------------------------- fontes ---
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setmonofont{DejaVu Sans Mono}[Scale=0.80]
+% sem pacote de hifenização pt-BR disponível: hifenização desligada
+\hyphenpenalty=10000 \exhyphenpenalty=10000
+\usepackage{microtype}
+
+% --------------------------------------------------------------- página ----
+% NBR 14724: A4; margens esquerda e superior 3 cm; direita e inferior 2 cm.
+\usepackage[a4paper,left=3cm,top=3cm,right=2cm,bottom=2cm,
+            headheight=16pt,headsep=0.8cm,footskip=0.8cm]{geometry}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\setstretch{1.5}
+\emergencystretch=2em
+\raggedbottom
+
+% ---------------------------------------------------------------- cores ----
+\usepackage[table]{xcolor}
+\definecolor{azulescuro}{RGB}{10,42,94}
+\definecolor{azulmedio}{RGB}{21,101,192}
+\definecolor{azulborda}{RGB}{110,150,205}
+\definecolor{azulclaro}{RGB}{230,240,251}
+\definecolor{azulzebra}{RGB}{242,247,253}
+
+% ------------------------------------------------------------- pacotes -----
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,
+                decorations.pathreplacing,backgrounds}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{caption}
+\usepackage{url}
+\usepackage[authoryear,round,semicolon,sort]{natbib}
+\setcitestyle{aysep={},yysep={;}}
+
+% --------------------------------------------------------- hyperref --------
+\usepackage[colorlinks=true,linkcolor=azulescuro,
+            citecolor=azulescuro,urlcolor=azulmedio,bookmarksnumbered,
+            pdftitle={Aplicação Cliente-Servidor FTP em Modo Ativo: projeto e implementação multiplataforma em C (Windows, Linux e macOS)},
+            pdfauthor={Clewerton de Souza Santos; Luiz Davi Freitas Franco},
+            pdfsubject={Relatório do Projeto de Implementação - Redes de Computadores},
+            pdfkeywords={FTP; sockets; TCP; programação concorrente; redes de computadores},
+            pdflang={pt-BR}]{hyperref}
+\urlstyle{same}
+\Urlmuskip=0mu plus 1mu\relax
+
+% ---------------------------------------------- comandos de uso geral ------
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\fonte}[1]{\par\vspace{3pt}{\singlespacing\small\noindent\textbf{Fonte:} #1\par}}
+\newcommand{\hd}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\cw}[1]{\dimexpr #1\textwidth-2\tabcolsep\relax}
+\newcommand{\autores}{Elaborado pelos autores (2026).}
+
+% ---------------------------------------------------- títulos de seção -----
+\titleformat{\section}
+  {\normalfont\fontsize{12}{14}\bfseries\color{azulescuro}}
+  {\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\fontsize{12}{14}\bfseries\color{azulescuro}}
+  {\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{12}{14}\bfseries\itshape\color{azulmedio}}
+  {\thesubsubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{0pt}{18pt}
+\titlespacing*{\subsection}{0pt}{18pt}{12pt}
+\titlespacing*{\subsubsection}{0pt}{14pt}{10pt}
+
+% seção primária: sempre em nova página, caixa alta também no sumário
+\newcommand{\primaria}[1]{\clearpage
+  \section{#1}}
+
+% elementos sem numeração (resumo, listas, sumário, referências)
+\newcommand{\tituloelem}[1]{\clearpage
+  \begin{center}{\normalfont\fontsize{12}{14}\bfseries\color{azulescuro}\MakeUppercase{#1}}\end{center}
+  \vspace{10pt}}
+
+\makeatletter
+\newcommand{\sumario}{\tituloelem{Sumário}\begingroup\singlespacing\@starttoc{toc}\endgroup}
+\newcommand{\listadefiguras}{\tituloelem{Lista de figuras}\begingroup\singlespacing\@starttoc{lof}\endgroup}
+\newcommand{\listadequadros}{\tituloelem{Lista de quadros}\begingroup\singlespacing\@starttoc{lot}\endgroup}
+\makeatother
+
+% ------------------------------------------------------------ sumário ------
+\renewcommand{\cftdotsep}{1.5}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsubsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\cftsecpagefont}{\bfseries}
+\renewcommand{\cftsubsecfont}{\bfseries}
+\renewcommand{\cftsubsubsecfont}{\itshape}
+\setlength{\cftbeforesecskip}{8pt}
+\setlength{\cftbeforesubsecskip}{3pt}
+\setlength{\cftbeforesubsubsecskip}{2pt}
+\setlength{\cftsecindent}{0pt}\setlength{\cftsecnumwidth}{2.4em}
+\setlength{\cftsubsecindent}{0pt}\setlength{\cftsubsecnumwidth}{3.0em}
+\setlength{\cftsubsubsecindent}{0pt}\setlength{\cftsubsubsecnumwidth}{3.7em}
+
+% listas de figuras e de quadros ("Figura 1 - Título ....... pg")
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Quadro}
+\renewcommand{\cftfigpresnum}{Figura~}
+\renewcommand{\cftfigaftersnum}{\ \textendash\ }
+\setlength{\cftfignumwidth}{6.2em}
+\setlength{\cftbeforefigskip}{6pt}
+\renewcommand{\cfttabpresnum}{Quadro~}
+\renewcommand{\cfttabaftersnum}{\ \textendash\ }
+\setlength{\cfttabnumwidth}{6.2em}
+\setlength{\cftbeforetabskip}{6pt}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cfttabindent}{0pt}
+\renewcommand{\cftfigleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cfttableader}{\cftdotfill{\cftdotsep}}
+
+% -------------------------------------------------------- legendas ---------
+\DeclareCaptionLabelFormat{azul}{\textcolor{azulescuro}{\bfseries #1~#2}}
+\captionsetup{labelformat=azul,labelsep=endash,font=small,textfont=normal,
+              justification=justified,singlelinecheck=false,position=top,
+              skip=6pt,aboveskip=6pt,belowskip=0pt}
+
+% ------------------------------------------------------ cabeçalho/pág ------
+% NBR 14724: numeração no canto superior direito, a partir da parte textual
+\pagestyle{empty}
+\fancypagestyle{textual}{%
+  \fancyhf{}%
+  \fancyhead[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% --------------------------------------------------- listas (alíneas) -----
+\setlist[enumerate,1]{label=\alph*),leftmargin=1.9cm,labelsep=0.4cm,
+                      itemsep=0pt,topsep=4pt,parsep=0pt,partopsep=0pt}
+
+% ------------------------------------------------- código-fonte (listings) -
+\lstdefinestyle{azulc}{
+  language=C,
+  basicstyle=\ttfamily\fontsize{8.6}{10.6}\selectfont,
+  keywordstyle=\bfseries\color{azulescuro},
+  commentstyle=\itshape\color{azulborda!80!black},
+  stringstyle=\color{azulmedio},
+  morekeywords={uint8_t,uint16_t,uint32_t,uint64_t,SOCKET,HANDLE,DWORD,BOOL,
+                CRITICAL_SECTION,INVALID_SOCKET,SOCKET_ERROR,Packet},
+  numbers=left,numberstyle=\tiny\color{azulborda},numbersep=7pt,
+  frame=single,rulecolor=\color{azulborda},backgroundcolor=\color{azulzebra},
+  xleftmargin=1.6em,framexleftmargin=1.4em,framesep=5pt,
+  showstringspaces=false,tabsize=4,columns=fullflexible,breaklines=true,
+  aboveskip=2pt,belowskip=0pt
+}
+
+% ------------------------------------------- estilos dos desenhos (TikZ) ---
+\tikzset{
+  caixa/.style={draw=azulescuro,fill=azulclaro,rounded corners=3pt,thick,
+                align=center,font=\footnotesize,inner sep=4pt},
+  caixab/.style={draw=azulmedio,fill=white,rounded corners=3pt,thick,
+                align=center,font=\footnotesize,inner sep=4pt},
+  grupo/.style={draw=azulescuro,rounded corners=6pt,very thick,fill=azulclaro!40},
+  seta/.style={-{Stealth[length=2.4mm]},thick,color=azulescuro},
+  setad/.style={-{Stealth[length=2.4mm]},thick,dashed,color=azulmedio},
+  rot/.style={font=\scriptsize,align=center,inner sep=1.5pt},
+}
+
+% ============================================================================
+\begin{document}
+\setlength{\emergencystretch}{3em}
+
+% ------------------------------------------------------------------ CAPA ---
+\pagenumbering{roman}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[azulescuro] (current page.north west) rectangle
+        ([yshift=-5.6cm]current page.north east);
+  \fill[azulmedio] ([yshift=-5.6cm]current page.north west) rectangle
+        ([yshift=-5.85cm]current page.north east);
+  \fill[azulescuro] (current page.south west) rectangle
+        ([yshift=1.1cm]current page.south east);
+  \node[text=white,align=center,font=\bfseries\large]
+        at ([yshift=-1.75cm]current page.north)
+        {UNIVERSIDADE DO ESTADO DO AMAZONAS\\[3pt]
+         ESCOLA SUPERIOR DE TECNOLOGIA};
+  \node[text=white,align=center,font=\normalsize]
+        at ([yshift=-3.85cm]current page.north)
+        {Curso de Bacharelado em Sistemas de Informação\\[2pt]
+         Disciplina de Redes de Computadores};
+\end{tikzpicture}
+
+\begin{singlespacing}
+\vspace*{3.6cm}
+\begin{center}
+{\large\bfseries CLEWERTON DE SOUZA SANTOS}\\[4pt]
+{\large\bfseries LUIZ DAVI FREITAS FRANCO}
+
+\vspace{3.4cm}
+
+{\fontsize{18}{23}\selectfont\bfseries\color{azulescuro}
+APLICAÇÃO CLIENTE-SERVIDOR FTP\\EM MODO ATIVO}\\[10pt]
+{\large\color{azulmedio} Projeto e implementação multiplataforma em C\\(Windows, Linux e macOS)}
+
+\vfill
+
+{\large Manaus}\\[2pt]
+{\large 2026}\\[1.2cm]
+\end{center}
+\end{singlespacing}
+\newpage
+
+% ---------------------------------------------------------- FOLHA DE ROSTO -
+\pagenumbering{arabic}
+\thispagestyle{empty}
+\begin{singlespacing}
+\begin{center}
+{\large\bfseries CLEWERTON DE SOUZA SANTOS}\\[4pt]
+{\large\bfseries LUIZ DAVI FREITAS FRANCO}
+
+\vspace{4.6cm}
+
+{\fontsize{16}{20}\selectfont\bfseries\color{azulescuro}
+APLICAÇÃO CLIENTE-SERVIDOR FTP\\EM MODO ATIVO}\\[8pt]
+{\large\color{azulmedio} Projeto e implementação multiplataforma em C\\(Windows, Linux e macOS)}
+
+\vspace{3.2cm}
+\end{center}
+
+\hspace*{8cm}\begin{minipage}{8cm}
+\small\setlength{\parindent}{0pt}\raggedright
+Relatório técnico do Projeto de Implementação da disciplina de Redes de
+Computadores, apresentado à Escola Superior de Tecnologia da Universidade do
+Estado do Amazonas, como requisito parcial de avaliação da disciplina.
+
+\vspace{10pt}
+Professor: Prof. Ricardo Rios
+\end{minipage}
+
+\vfill
+\begin{center}
+{\large Manaus}\\[2pt]
+{\large 2026}
+\end{center}
+\end{singlespacing}
+
+% ----------------------------------------------------------------- RESUMO -
+\tituloelem{Resumo}
+\begin{singlespacing}
+\noindent\hspace{1.25cm}Este relatório descreve o projeto e a implementação de uma aplicação
+cliente-servidor baseada no \textit{File Transfer Protocol} (FTP), desenvolvida em linguagem C e
+executável em Windows, Linux e macOS, como projeto da disciplina de Redes de Computadores. A
+primeira versão usava a interface Winsock 2.2; a versão atual acrescenta uma camada de
+portabilidade que preserva as chamadas do Windows e as implementa com sockets BSD e \textit{threads}
+POSIX nos demais sistemas. A aplicação opera em modo ativo: o servidor recebe comandos e envia
+respostas de controle na porta 20001/TCP e abre, a partir da porta 20000/TCP, o canal de dados
+até o cliente. O sistema atende de 2 a 10 sessões simultâneas, mantém uma tabela de controle com
+o login e o endereço \textit{socket} de cada cliente, verifica a origem de cada comando e oferece
+os comandos QUIT, GET, PUT, BIN, ASCII, LS e DELETE, com transferências nos modos ASCII e BINARY.
+Define-se um protocolo próprio de pacotes com número de sequência, código de comando e
+\textit{payload}, serializado campo a campo em um cabeçalho de nove bytes. O servidor emprega uma
+\textit{thread} de controle e uma de dados por cliente, e o cliente emprega duas \textit{threads},
+sincronizadas por seções críticas e eventos. São discutidos o enquadramento de mensagens sobre o
+fluxo de bytes do TCP, o uso de \cod{SO_REUSEADDR} para múltiplas conexões de dados originadas na
+porta 20000, a prevenção de condições de corrida, a gravação segura dos arquivos recebidos, a
+validação de nomes de arquivos e as diferenças de comportamento entre plataformas (\cod{SIGPIPE},
+reinício do servidor, encerramento de escutas bloqueadas e tempos limite). A validação reúne 16
+testes automatizados, todos aprovados em Linux e em Windows, e execuções com analisadores de memória, de
+comportamento indefinido e de condições de corrida. O documento apresenta ainda os problemas
+enfrentados e as soluções adotadas, a análise de conformidade com a especificação e as
+limitações identificadas.
+
+\vspace{12pt}
+\noindent\textbf{Palavras-chave:} FTP. Sockets. TCP. Portabilidade. Programação concorrente. Redes de computadores.
+\end{singlespacing}
+
+% --------------------------------------------------------------- ABSTRACT -
+\tituloelem{Abstract}
+\begin{singlespacing}
+\noindent\hspace{1.25cm}This report describes the design and implementation of a client-server
+application based on the File Transfer Protocol (FTP), written in C and able to run on Windows,
+Linux and macOS, as the course project of Computer Networks. The first version used the Winsock 2.2
+interface; the current version adds a portability layer that keeps the Windows calls unchanged and
+implements them with BSD sockets and POSIX threads on the other systems. The application works in
+active mode: the server receives commands and sends control replies on TCP port 20001 and opens,
+from TCP port 20000, the data channel towards the client. The system supports from 2 to 10
+simultaneous sessions, keeps a control table with the login and the socket address of every client,
+checks the origin of every command and provides the commands QUIT, GET, PUT, BIN, ASCII, LS and
+DELETE, with transfers in ASCII and BINARY modes. A custom packet protocol is defined, carrying a
+sequence number, a command code and a payload, serialized field by field in a nine-byte header. The
+server uses one control thread and one data thread per client, while the client uses two threads,
+synchronized by critical sections and events. The report discusses message framing over the TCP
+byte stream, the use of \cod{SO_REUSEADDR} for several data connections originating from port 20000,
+the prevention of race conditions, the safe writing of received files, the validation of file names
+and the behavioural differences between platforms (\cod{SIGPIPE}, server restart, blocked listeners
+and timeouts). Validation consists of 16 automated tests, all passing on Linux and Windows, and runs with memory,
+undefined-behaviour and data-race sanitizers. It also presents the problems faced and the solutions
+adopted, the compliance analysis against the specification and the limitations identified.
+
+\vspace{12pt}
+\noindent\textbf{Keywords:} FTP. Sockets. TCP. Portability. Concurrent programming. Computer networks.
+\end{singlespacing}
+
+% ------------------------------------------------------------- LISTAS ------
+\listadefiguras
+\listadequadros
+
+\tituloelem{Lista de abreviaturas e siglas}
+\begin{singlespacing}
+\renewcommand{\arraystretch}{1.5}
+\noindent\begin{tabular}{@{}p{2.6cm}p{13.2cm}@{}}
+ABNT  & Associação Brasileira de Normas Técnicas\\
+API   & \textit{Application Programming Interface} (interface de programação de aplicações)\\
+ASCII & \textit{American Standard Code for Information Interchange}\\
+FTP   & \textit{File Transfer Protocol} (protocolo de transferência de arquivos)\\
+IP    & \textit{Internet Protocol}\\
+NVT   & \textit{Network Virtual Terminal}\\
+RFC   & \textit{Request for Comments}\\
+TCP   & \textit{Transmission Control Protocol}\\
+UDP   & \textit{User Datagram Protocol}\\
+UTF-8 & \textit{8-bit Unicode Transformation Format}\\
+\end{tabular}
+\end{singlespacing}
+
+% ------------------------------------------------------------- SUMÁRIO -----
+\sumario
+
+% ============================================================================
+%  PARTE TEXTUAL
+% ============================================================================
+\clearpage
+\pagestyle{textual}
+
+% ------------------------------------------------------------ 1 INTRODUÇÃO -
+\primaria{INTRODUÇÃO}
+
+\subsection{Contexto e motivação}
+
+A transferência de arquivos entre computadores é uma das aplicações mais antigas das redes de
+dados e permanece como um excelente caso de estudo dos conceitos da camada de aplicação. O
+\textit{File Transfer Protocol} (FTP), especificado na RFC 959, foi concebido para promover o
+compartilhamento de arquivos, proteger o usuário das diferenças entre os sistemas de arquivos
+dos hospedeiros e transferir dados de forma confiável e eficiente
+\citep{rfc959}. Sua organização em duas conexões TCP, uma de controle e outra de dados, torna-o
+particularmente instrutivo: o implementador precisa lidar com múltiplos canais, com
+concorrência e com o desenho de um protocolo de aplicação completo \citep{kurose}.
+
+No âmbito da disciplina de Redes de Computadores, o professor Ricardo Rios propôs o
+desenvolvimento de uma aplicação cliente-servidor FTP em linguagem C ou C++, a ser realizada em
+grupos de dois alunos. Este relatório documenta a solução desenvolvida pelos autores: um
+servidor e um cliente FTP em modo ativo, escritos em C para Windows, com protocolo de aplicação
+próprio.
+
+\subsection{Objetivos}
+
+O objetivo geral deste trabalho é projetar e implementar uma aplicação cliente-servidor FTP,
+em modo ativo e sobre TCP, que permita a múltiplos clientes listar, baixar, enviar e apagar
+arquivos de um diretório mantido pelo servidor.
+
+Os objetivos específicos são:
+
+\begin{enumerate}
+  \item definir um protocolo de aplicação, com pacotes que contenham número de sequência,
+        código de comando e \textit{payload};
+  \item implementar um servidor concorrente, que atenda de 2 a 10 sessões simultâneas e
+        mantenha uma tabela de controle com o login e o endereço \textit{socket} de cada
+        cliente;
+  \item implementar um cliente com duas \textit{threads}, uma para comandos, controle e
+        respostas e outra para a transferência de arquivos;
+  \item oferecer os comandos QUIT, GET, PUT, BIN, ASCII, LS e DELETE, com transferências nos
+        modos ASCII e BINARY;
+  \item assegurar robustez e segurança básicas, com validação de entradas, sincronização entre
+        \textit{threads}, gravação íntegra de arquivos e encerramento ordenado das sessões;
+  \item executar o mesmo código-fonte em Windows, Linux e macOS, sem alterar o comportamento já
+        validado no Windows;
+  \item validar o sistema com testes automatizados e ferramentas de análise de memória e de
+        concorrência;
+  \item documentar a implementação, as referências consultadas, os problemas encontrados e as
+        soluções adotadas.
+\end{enumerate}
+
+\subsection{Organização do documento}
+
+O restante do relatório está organizado da seguinte forma. A Seção~2 apresenta a
+fundamentação teórica sobre o FTP, o TCP e a programação com \textit{sockets}. A Seção~3
+descreve o ambiente de desenvolvimento, a organização do código e a arquitetura geral. As
+Seções~4, 5 e 6 descrevem, respectivamente, o protocolo, o servidor e o cliente. A Seção~7
+apresenta a camada de portabilidade que permite executar o projeto em Windows, Linux e macOS. A
+Seção~8 reúne os problemas e desafios encontrados e as soluções adotadas. A Seção~9 apresenta a
+validação, a Seção~10 analisa a conformidade com a especificação e as limitações, e a Seção~11 traz
+as considerações finais. O Apêndice~A contém um manual de utilização.
+
+\primaria{FUNDAMENTAÇÃO TEÓRICA}
+
+\subsection{O protocolo FTP e suas duas conexões}
+
+O FTP é um protocolo da camada de aplicação cujo objetivo é transferir arquivos entre
+hospedeiros com confiabilidade e eficiência, ocultando do usuário as variações de
+armazenamento dos diferentes sistemas \citep{rfc959}. Sua característica mais marcante é o uso
+de duas conexões TCP paralelas: a \textit{conexão de controle}, que permanece aberta durante
+toda a sessão e transporta comandos e respostas, e a \textit{conexão de dados}, pela qual os
+arquivos são efetivamente transmitidos \citep{rfc959,kurose}. A especificação exige que a
+conexão de controle esteja aberta enquanto os dados são transferidos, e que os arquivos
+trafeguem apenas pela conexão de dados \citep{rfc959}. Como os comandos não compartilham o canal
+com o conteúdo dos arquivos, diz-se que o FTP envia sua informação de controle \textit{fora de
+banda} \citep{kurose}.
+
+\subsection{Modo ativo e portas de dados}
+
+No modo ativo, o cliente informa ao servidor, por meio do comando PORT, o endereço e a porta
+em que aguarda a conexão de dados; o servidor, ao receber o pedido de transferência, inicia a
+conexão a partir de sua porta de dados \citep{rfc959}. A especificação estabelece que a porta
+de dados padrão do servidor é a adjacente à porta de controle (L-1) \citep{rfc959}, o que
+resulta, nas implementações convencionais, no par de portas 21 (controle) e 20 (dados)
+\citep{kurose}. O enunciado do projeto adota a mesma relação, com as portas 20001 para
+controle e 20000 para dados.
+
+Esse modelo traz um problema de segurança conhecido como \textit{ataque de rebote} (\textit{FTP
+bounce attack}): como o PORT permite indicar um endereço e uma porta arbitrários, um cliente
+mal-intencionado pode induzir o servidor a conectar-se a um serviço de uma terceira máquina
+\citep{rfc2577}. Entre as medidas recomendadas está não abrir conexões de dados para portas
+TCP inferiores a 1024 \citep{rfc2577}.
+
+\subsection{Tipos de transferência: ASCII e BINARY}
+
+A RFC 959 define tipos de representação de dados. No tipo ASCII, padrão do protocolo, os dados
+são convertidos para a forma NVT-ASCII de oito bits e a sequência \textit{carriage return} e
+\textit{line feed} (CRLF) denota o fim de cada linha; no tipo IMAGE, conhecido como
+\textit{binário}, os dados são enviados como bits contíguos agrupados em bytes de oito bits,
+sem conversão \citep{rfc959}. Neste projeto, as denominações ASCII e BINARY correspondem a
+esses dois tipos, e a diferença entre eles é implementada no modo de abertura dos arquivos
+(Seção~5.5).
+
+\subsection{O TCP como fluxo de bytes}
+
+O TCP oferece um serviço de entrega confiável e ordenada de um \textit{fluxo de bytes}
+\citep{eddy2022}. Ele não preserva fronteiras de mensagens: o que o remetente envia em
+várias chamadas pode chegar ao destinatário agrupado ou fragmentado de modo diferente
+\citep{tanenbaum}. Consequentemente, um protocolo de aplicação sobre TCP precisa definir o
+próprio enquadramento das mensagens, por exemplo com um campo de comprimento no cabeçalho, e
+as chamadas de envio e recebimento precisam ser repetidas até que a quantidade desejada de
+bytes seja transferida \citep{stevens,beej}. O TCP também prevê o algoritmo de Nagle, que
+pode reter o envio de pequenos segmentos enquanto há dados não confirmados \citep{eddy2022},
+fato que influencia a forma de montar os pacotes (Seção~4.5).
+
+\subsection{Programação com \textit{sockets} e concorrência no Windows e em sistemas POSIX}
+
+A interface de \textit{sockets} nasceu no ambiente UNIX e é descrita em detalhe por
+\citet{stevens} e, de forma introdutória, por \citet{beej}. No Windows, ela é oferecida pela
+biblioteca Winsock, que exige a inicialização prévia com a função \cod{WSAStartup}, a primeira
+função Winsock a ser chamada por um processo \citep{microsoft2}; os erros de rede são obtidos
+por \cod{WSAGetLastError}, e não por \cod{errno}.
+
+Para coordenar as \textit{threads} de um mesmo processo, o Windows oferece as seções críticas
+(\cod{CRITICAL_SECTION}), usadas para exclusão mútua apenas entre \textit{threads} de um mesmo
+processo \citep{microsoft1}, e os objetos de evento, usados para sinalizar a ocorrência de uma
+condição entre \textit{threads}. A opção de \textit{socket} \cod{SO_REUSEADDR}, por sua vez,
+permite que um \textit{socket} se vincule à força a uma porta já em uso por outro
+\textit{socket}, o que traz implicações de segurança que precisam ser consideradas
+\citep{microsoft4}. Por fim, o Windows reserva nomes de dispositivo (como CON, PRN, AUX, NUL,
+COM1 a COM9 e LPT1 a LPT9) que não podem ser usados como nomes de arquivos, mesmo
+acompanhados de extensão \citep{microsoft3}, o que exige validação específica dos nomes de
+arquivos recebidos pela rede.
+
+% ---------------------------------------------- 3 AMBIENTE E ARQUITETURA ----
+Em Linux e macOS, a mesma funcionalidade é oferecida pela interface de \textit{sockets} BSD
+\citep{stevens,beej} e pelas \textit{threads} POSIX (\textit{pthreads}). Há diferenças relevantes
+para este projeto: o tempo limite de recepção (\cod{SO_RCVTIMEO}) é uma \cod{struct timeval}, e
+expira com o erro \cod{EAGAIN} ou \cod{EWOULDBLOCK}; o envio em uma conexão que o outro lado já
+fechou gera o sinal \cod{SIGPIPE}, que encerra o processo se não for tratado, embora o erro
+\cod{EPIPE} também seja devolvido; e as regras de reutilização de portas de \cod{SO_REUSEADDR}
+diferem das do Windows \citep{linuxsock,linuxsend}. Essas diferenças são tratadas na Seção~7.
+
+\primaria{AMBIENTE, ORGANIZAÇÃO DO CÓDIGO E ARQUITETURA}
+
+\subsection{Ambiente e ferramentas}
+
+A aplicação foi escrita em linguagem C, conforme permite o enunciado, e roda em Windows, Linux e macOS a partir do mesmo código-fonte; este parágrafo descreve o ambiente do Windows, e a Seção~7 trata dos demais sistemas. Utilizam-se a interface Winsock 2.2, solicitada em tempo de execução por
+\cod{WSAStartup(MAKEWORD(2,2),...)}, e a API do Windows para \textit{threads}
+(\cod{_beginthreadex}), sincronização e manipulação de arquivos. O compilador é o \textit{gcc}
+do MinGW-w64, invocado pelo \textit{script} \cod{build.bat} com as opções
+\cod{-Wall -Wextra -O2}, que habilitam avisos adicionais e otimização, \cod{-Icommon}, que
+indica a pasta do arquivo de cabeçalho compartilhado, e \cod{-lws2_32}, que vincula a
+biblioteca Winsock e precisa vir depois dos arquivos-fonte. O cabeçalho comum define a macro
+\cod{_WIN32_WINNT} com o valor \cod{0x0601} (Windows~7 ou superior), necessária para que funções
+como \cod{getaddrinfo} sejam declaradas, e os arquivos-fonte são gravados em UTF-8, com o console
+configurado para essa codificação, para que os acentos das mensagens sejam exibidos
+corretamente.
+
+Em Linux e macOS, o projeto é compilado com \cod{make}, a partir do \cod{Makefile}, usando
+\cod{gcc} ou \cod{clang} com \cod{-Wall -Wextra -O2}, \cod{-Icommon} e \cod{-lpthread}; não há
+biblioteca de rede a vincular, pois os \textit{sockets} fazem parte da biblioteca C do sistema.
+
+A redação e a formatação deste relatório seguem as normas ABNT NBR 14724 \citep{nbr14724},
+NBR 10520 \citep{nbr10520} e NBR 6023 \citep{nbr6023}.
+
+\subsection{Organização do código}
+
+O projeto reúne cerca de 3.200 linhas de código-fonte e comentários, distribuídas em cinco
+arquivos principais, mais cerca de 400 linhas de testes. Uma pasta \cod{common} contém as
+definições e funções usadas pelos dois programas, o que garante que cliente e servidor
+compartilhem exatamente o mesmo formato de mensagem, e a camada de portabilidade. O
+Quadro~\ref{q:arquivos} resume a organização.
+
+\begin{table}[H]
+\caption{Organização dos arquivos do projeto}\label{q:arquivos}
+\centering\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\arrayrulecolor{azulborda}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.3cm}|c|X|}
+\hline
+\rowcolor{azulescuro}\hd{Arquivo} & \hd{Linhas} & \hd{Responsabilidade}\\\hline
+\cod{build.bat} & 39 & compila o servidor e o cliente com o \textit{gcc} (MinGW), no Windows\\\hline
+\cod{Makefile} & 20 & compila o servidor e o cliente no Linux e no macOS\\\hline
+\cod{common/platform.h} & 473 & camada de portabilidade: nomes do Windows sobre POSIX e funções \cod{plat_*}\\\hline
+\cod{common/protocol.h} & 262 & portas, limites, códigos de comando, estrutura \cod{Packet} e protótipos\\\hline
+\cod{common/protocol.c} & 430 & inicialização da rede, impressão segura, \cod{send_all}/\cod{recv_all}, envio e recepção de pacotes, validações\\\hline
+\cod{server/server.c} & 1.263 & servidor: sessões, tabela de controle, canal de dados e comandos\\\hline
+\cod{client/client.c} & 769 & cliente: duas \textit{threads}, prompt, comandos e transferências\\\hline
+\cod{tests/run_tests.py} & 410 & 16 testes automatizados (servidor e clientes reais)\\\hline
+\cod{server/data/} & --- & pasta exposta pelo servidor (contém \cod{exemplo.txt})\\\hline
+\cod{client/teste_put.txt} & --- & arquivo de teste para o comando PUT\\\hline
+\end{tabularx}
+\fonte{\autores}
+\end{table}
+
+\subsection{Visão geral da arquitetura}
+
+A Figura~\ref{fig:arq} apresenta a arquitetura geral. O servidor mantém uma \textit{thread}
+principal, que apenas aceita conexões e controla o limite de sessões, e cria, para cada cliente
+aceito, uma \textit{thread} de controle e, depois do login, uma \textit{thread} de dados. O
+cliente tem uma \textit{thread} principal, que cuida do prompt, dos comandos e das respostas,
+e uma \textit{thread} de dados, que executa as transferências.
+
+\begin{figure}[H]
+\caption{Arquitetura geral da aplicação: \textit{threads} e canais de comunicação}\label{fig:arq}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % --- cliente
+  \draw[grupo] (0,0) rectangle (5.4,9.2);
+  \node[font=\bfseries\small,text=azulescuro] at (2.7,8.65) {CLIENTE (client.exe)};
+  \node[caixa,minimum width=4.5cm,minimum height=1.5cm] (cmd) at (2.7,5.7)
+        {\textbf{Thread de comandos}\\(principal): prompt,\\controle e respostas};
+  \node[caixa,minimum width=4.5cm,minimum height=1.5cm] (cdad) at (2.7,2.5)
+        {\textbf{Thread de dados}\\LS, GET e PUT\\(\textit{accept} na porta efêmera)};
+  \draw[seta] (cmd) -- node[rot,right=2pt]{caixa de trabalho\\e eventos} (cdad);
+  % --- servidor
+  \draw[grupo] (10.6,0) rectangle (16,9.2);
+  \node[font=\bfseries\small,text=azulescuro] at (13.3,8.65) {SERVIDOR (server.exe)};
+  \node[caixa,minimum width=4.5cm,minimum height=1.0cm] (acc) at (13.3,7.55)
+        {\textbf{Thread principal}\\\textit{accept} e limite de sessões};
+  \node[caixa,minimum width=4.5cm,minimum height=1.3cm] (scon) at (13.3,5.7)
+        {\textbf{Thread de controle}\\(uma por cliente)};
+  \node[caixa,minimum width=4.5cm,minimum height=1.3cm] (sdad) at (13.3,2.5)
+        {\textbf{Thread de dados}\\(uma por cliente)};
+  \node[caixab,minimum width=4.5cm,minimum height=0.9cm] (tab) at (13.3,0.75)
+        {Tabela de controle (g\_table)\\e pasta data/};
+  \draw[seta] (acc) -- node[rot,right=2pt]{cria} (scon);
+  \draw[seta] (scon) -- node[rot,right=2pt]{\textit{job} e evento} (sdad);
+  % --- canais
+  \draw[Stealth-Stealth,very thick,color=azulescuro] (cmd.east) --
+        node[rot,above=1pt]{\textbf{Canal de controle}\\porta 20001/TCP\\cliente $\rightarrow$ servidor}
+        (scon.west);
+  \draw[Stealth-Stealth,very thick,dashed,color=azulmedio] (cdad.east) --
+        node[rot,above=1pt]{\textbf{Canal de dados}\\servidor (porta 20000)\\$\rightarrow$ porta efêmera do cliente}
+        (sdad.west);
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
+
+\subsection{Compilação e execução}
+
+Para compilar no Windows, basta executar o \cod{build.bat} na pasta do projeto, que gera
+\cod{server}\textbackslash\cod{server.exe} e \cod{client}\textbackslash\cod{client.exe}; no Linux e no
+macOS, executa-se \cod{make}, que gera \cod{server/server} e \cod{client/client}. O servidor é
+iniciado com \cod{server [max\_clientes]}, em que o argumento opcional, entre 2 e 10, define o
+número máximo de sessões simultâneas (padrão: 10). O cliente é iniciado com
+\cod{client [servidor] [usuario]}, em que o servidor pode ser um endereço IP ou um nome de
+máquina (padrão: \cod{127.0.0.1}). Como o cliente lê e grava arquivos na pasta em que é
+executado, recomenda-se executá-lo de dentro da pasta \cod{client}. As instruções completas
+estão no Apêndice~A.
+
+% -------------------------------------------------------------- 4 PROTOCOLO -
+\primaria{O PROTOCOLO}
+
+\subsection{Visão geral da sessão}
+
+A comunicação entre cliente e servidor obedece à sequência mostrada na
+Figura~\ref{fig:seq}. Ao ser aceita, a conexão de controle recebe do servidor uma mensagem de
+boas-vindas ou, se o limite de sessões foi atingido, a mensagem ``Número de usuários
+excedido'', seguida do fechamento da conexão. Em seguida, o cliente envia o comando LOGIN com
+o nome do usuário; o servidor registra o nome e o endereço \textit{socket} do cliente e
+responde com o nome da máquina e o diretório exposto, usados para montar o prompt
+\cod{maquina:/data/>}. O cliente então envia o comando PORT, informando a porta em que está
+escutando; o servidor faz \cod{bind} na porta 20000 e conecta-se a essa porta, completando o
+canal de dados. Daí em diante, cada comando é enviado pelo canal de controle e, quando há
+conteúdo a transferir, os dados trafegam pelo canal de dados.
+
+\begin{figure}[H]
+\caption{Sequência de mensagens de uma sessão (LOGIN, PORT e GET)}\label{fig:seq}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \newcommand{\msg}[5]{\draw[#5] (#2,#1) -- node[rot,above=0pt,fill=white,inner sep=1pt]{#4} (#3,#1);}
+  % linhas de vida
+  \node[caixa,minimum width=2.6cm] (c) at (2.2,0) {\textbf{Cliente}};
+  \node[caixa,minimum width=2.6cm] (s) at (13.8,0) {\textbf{Servidor}};
+  \draw[azulescuro,thick] (c.south) -- (2.2,-12.1);
+  \draw[azulescuro,thick] (s.south) -- (13.8,-12.1);
+  % controle
+  \msg{-1.1}{2.2}{13.8}{\cod{connect()} na porta 20001}{seta}
+  \msg{-2.0}{13.8}{2.2}{OK: boas-vindas \ (ou ERROR: ``Número de usuários excedido'')}{seta}
+  \msg{-2.9}{2.2}{13.8}{LOGIN \textit{usuário}}{seta}
+  \msg{-3.8}{13.8}{2.2}{OK: \textit{máquina}\textbar/data/\textbar\textit{mensagem}}{seta}
+  \msg{-4.7}{2.2}{13.8}{PORT \textit{porta efêmera do cliente}}{seta}
+  \node[caixab,minimum width=6.4cm] at (9.6,-5.55) {\cod{bind(20000)} e \cod{connect(IP do cliente, porta)}};
+  \msg{-6.45}{13.8}{2.2}{conexão TCP de dados (aberta pelo servidor)}{setad}
+  \msg{-7.3}{13.8}{2.2}{OK: conexão de dados estabelecida}{seta}
+  % transferência
+  \msg{-8.3}{2.2}{13.8}{GET \textit{arquivo}}{seta}
+  \msg{-9.1}{13.8}{2.2}{OK: enviando ``arquivo''}{seta}
+  \msg{-9.9}{13.8}{2.2}{FILE\_DATA (seq 0, 1, \ldots, n$-$1)}{setad}
+  \msg{-10.7}{13.8}{2.2}{EOF\_DATA ``OK''}{setad}
+  \msg{-11.5}{2.2}{13.8}{QUIT\ \ \textit{(resposta: OK, Até logo)}}{seta}
+  % legenda
+  \draw[seta] (4.2,-12.95) -- (5.6,-12.95);
+  \node[rot,anchor=west] at (5.7,-12.95) {canal de controle (20001)};
+  \draw[setad] (9.0,-12.95) -- (10.4,-12.95);
+  \node[rot,anchor=west] at (10.5,-12.95) {canal de dados (20000)};
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
+
+\subsection{Formato do pacote}
+
+Todas as mensagens, de controle e de dados, usam o mesmo formato de pacote, ilustrado na
+Figura~\ref{fig:pacote}: um cabeçalho de nove bytes, composto pelo número de sequência (4 bytes),
+pelo código do comando (1 byte) e pelo comprimento do \textit{payload} (4 bytes), seguido do
+\textit{payload}, que ocupa de 0 a 4.096 bytes. Esse formato contempla os três campos exigidos
+pelo enunciado: código do pacote (número de sequência), código do comando e campo para
+transferência de arquivo (\textit{payload}). O campo de comprimento é um acréscimo necessário
+ao enquadramento, conforme a Seção~4.5.
+
+\begin{figure}[H]
+\caption{Estrutura do pacote do protocolo}\label{fig:pacote}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[draw=azulescuro,fill=azulclaro,thick,minimum width=3.4cm,minimum height=1.3cm,align=center,font=\small] (a) at (1.7,0) {\textbf{seq}\\4 bytes};
+  \node[draw=azulescuro,fill=azulclaro,thick,minimum width=2.0cm,minimum height=1.3cm,align=center,font=\small,right=0pt of a] (b) {\textbf{cmd}\\1 byte};
+  \node[draw=azulescuro,fill=azulclaro,thick,minimum width=3.4cm,minimum height=1.3cm,align=center,font=\small,right=0pt of b] (c) {\textbf{len}\\4 bytes};
+  \node[draw=azulmedio,fill=white,thick,minimum width=7.2cm,minimum height=1.3cm,align=center,font=\small,right=0pt of c] (d) {\textbf{payload}\\0 a 4.096 bytes};
+  \node[rot,above=2pt of a.north west,anchor=south west] {byte 0};
+  \node[rot,above=2pt of b.north west,anchor=south west] {byte 4};
+  \node[rot,above=2pt of c.north west,anchor=south west] {byte 5};
+  \node[rot,above=2pt of d.north west,anchor=south west] {byte 9};
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},thick,color=azulescuro]
+        (a.south west) -- node[below=7pt,rot]{cabeçalho: 9 bytes (\cod{HEADER_SIZE})} (c.south east);
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},thick,color=azulmedio]
+        (d.south west) -- node[below=7pt,rot]{\textit{len} bytes úteis} (d.south east);
+  \node[rot] at (7.8,-2.5) {Tamanho total no fio: 9 + \textit{len} bytes\ \ (inteiros em ordem de bytes da rede)};
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
+
+Cada pacote é \textit{serializado} campo a campo, em vez de enviar a estrutura em memória
+diretamente com \cod{send}. Há dois motivos. O primeiro é o \textit{padding}: o compilador
+insere bytes de enchimento entre os campos para alinhá-los, de modo que o tamanho e a disposição
+da estrutura em memória não correspondem ao formato desejado no fio e podem variar de um
+compilador para outro. O segundo é a ordem dos bytes: processadores x86 armazenam inteiros com
+o byte menos significativo primeiro (\textit{little-endian}), enquanto a convenção da rede é o
+byte mais significativo primeiro (\textit{big-endian}); por isso os campos de 32 bits são
+convertidos com \cod{htonl} no envio e \cod{ntohl} na recepção \citep{stevens,beej}. A
+Figura~\ref{fig:codepacote} mostra a estrutura em memória e a montagem do cabeçalho.
+
+\begin{figure}[H]
+\caption{Estrutura Packet e montagem do cabeçalho em send\_packet (trecho simplificado)}\label{fig:codepacote}
+\begin{lstlisting}[style=azulc]
+typedef struct {
+    uint32_t seq;                      /* numero de sequencia          */
+    uint8_t  cmd;                      /* codigo do comando            */
+    uint32_t len;                      /* bytes uteis do payload       */
+    char     payload[MAX_PAYLOAD + 1]; /* +1: '\0' apenas local        */
+} Packet;
+
+/* send_packet(): monta cabecalho + payload em UM unico buffer */
+net_seq = htonl(seq);
+net_len = htonl(len);
+memcpy(buffer + 0, &net_seq, 4);       /* bytes 0..3 : seq             */
+buffer[4] = cmd;                       /* byte  4    : cmd             */
+memcpy(buffer + 5, &net_len, 4);       /* bytes 5..8 : len             */
+if (len > 0)
+    memcpy(buffer + HEADER_SIZE, data, len);   /* bytes 9..            */
+return send_all(s, (const char *)buffer, (int)(HEADER_SIZE + len));
+\end{lstlisting}
+\fonte{\autores}
+\end{figure}
+
+\subsection{Códigos de comando e de resposta}
+
+O campo \textit{cmd} é dividido em faixas para facilitar a leitura dos registros de execução:
+os códigos de 1 a 99 são pedidos do cliente, de 100 a 199 são respostas do servidor no canal de
+controle e de 200 a 255 são mensagens do canal de dados. O Quadro~\ref{q:codigos} lista os
+códigos definidos.
+
+\begin{table}[H]
+\caption{Códigos do campo \textit{cmd} e conteúdo do \textit{payload}}\label{q:codigos}
+\centering\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{tabularx}{\textwidth}{|c|l|l|X|}
+\hline
+\rowcolor{azulescuro}\hd{Código} & \hd{Nome} & \hd{Sentido e canal} & \hd{Conteúdo do \textit{payload}}\\\hline
+1   & LOGIN     & cliente $\rightarrow$ servidor (controle) & nome do usuário\\\hline
+2   & PORT      & cliente $\rightarrow$ servidor (controle) & porta de dados do cliente, em texto decimal\\\hline
+3   & LS        & cliente $\rightarrow$ servidor (controle) & vazio (a listagem vem pelo canal de dados)\\\hline
+4   & GET       & cliente $\rightarrow$ servidor (controle) & nome do arquivo a baixar\\\hline
+5   & PUT       & cliente $\rightarrow$ servidor (controle) & nome do arquivo a enviar\\\hline
+6   & DELETE    & cliente $\rightarrow$ servidor (controle) & nome do arquivo a apagar\\\hline
+7   & BIN       & cliente $\rightarrow$ servidor (controle) & vazio\\\hline
+8   & ASCII     & cliente $\rightarrow$ servidor (controle) & vazio\\\hline
+9   & QUIT      & cliente $\rightarrow$ servidor (controle) & vazio\\\hline
+100 & OK        & servidor $\rightarrow$ cliente (controle) & mensagem legível\\\hline
+101 & ERROR     & servidor $\rightarrow$ cliente (controle) & motivo do erro\\\hline
+200 & FILE\_DATA & dados (dois sentidos) & bloco de até 4.096 bytes do arquivo ou da listagem\\\hline
+201 & EOF\_DATA  & dados (dois sentidos) & ``OK\ldots'' em caso de sucesso ou ``ERRO: motivo''\\\hline
+\end{tabularx}
+\fonte{\autores}
+\end{table}
+
+Os comandos digitados pelo usuário correspondem a esses códigos conforme o
+Quadro~\ref{q:comandos}. O comando HELP é tratado localmente pelo cliente.
+
+\begin{table}[H]
+\caption{Comandos disponíveis ao usuário}\label{q:comandos}
+\centering\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|X|}
+\hline
+\rowcolor{azulescuro}\hd{Comando} & \hd{Efeito}\\\hline
+\cod{LS} & lista os arquivos e as pastas do diretório exposto pelo servidor\\\hline
+\cod{GET <arquivo>} & baixa um arquivo do servidor para a pasta atual do cliente\\\hline
+\cod{PUT <arquivo>} & envia um arquivo da pasta atual do cliente para o servidor\\\hline
+\cod{DELETE <arquivo>} & apaga um arquivo do servidor\\\hline
+\cod{BIN} & seleciona o modo de transferência BINARY (bytes preservados exatamente)\\\hline
+\cod{ASCII} & seleciona o modo de transferência ASCII (arquivo tratado como texto)\\\hline
+\cod{QUIT} & encerra a sessão\\\hline
+\cod{HELP} & exibe a ajuda (tratado localmente pelo cliente)\\\hline
+\end{tabularx}
+\fonte{\autores}
+\end{table}
+
+\subsection{Numeração de sequência}
+
+O número de sequência tem usos distintos nos dois canais. No canal de controle, o cliente
+numera seus pedidos a partir de 1, e o servidor responde com o \textit{mesmo} número do
+pedido, o que permite ao cliente associar cada resposta ao seu comando; a mensagem de
+boas-vindas, enviada antes de qualquer pedido, usa o número 0. No canal de dados, a numeração
+recomeça em 0 a cada transferência e é incrementada a cada pacote; o receptor compara o número
+recebido com o esperado e emite um aviso se um pacote chegar fora de ordem. Como o TCP já
+garante a entrega ordenada, esse mecanismo funciona como verificação adicional de coerência do
+protocolo.
+
+\subsection{Enquadramento e leitura confiável}
+
+Como o TCP é um fluxo de bytes (Seção~2.4), uma chamada a \cod{send} pode aceitar apenas parte
+dos dados, e uma chamada a \cod{recv} pode devolver apenas parte de um pacote ou partes de dois
+pacotes seguidos. Por isso foram implementadas as funções \cod{send_all} e \cod{recv_all}, que
+repetem as chamadas até transferir exatamente a quantidade pedida. A função \cod{recv_all}
+distingue três situações: sucesso, encerramento limpo da conexão antes de chegar qualquer byte
+(por exemplo, quando o cliente sai) e erro, incluindo o encerramento no meio de uma
+mensagem, que deixa o pacote truncado.
+
+A função \cod{recv_packet} lê primeiro os nove bytes do cabeçalho, converte os campos para a
+ordem do processador e só então lê exatamente \textit{len} bytes de \textit{payload}. Antes da
+leitura, o comprimento recebido é validado: valores superiores a 4.096 são rejeitados, o que
+impede que um pacote malformado cause leitura além do limite do \textit{buffer}. Ao final, a
+função acrescenta um caractere nulo ao \textit{payload}, apenas localmente, para que ele possa
+ser tratado como cadeia de caracteres.
+
+Na montagem do pacote, \cod{send_packet} copia cabeçalho e \textit{payload} para um único
+\textit{buffer}, alocado na pilha para ser seguro entre \textit{threads}, e faz uma única
+chamada a \cod{send_all}. Dois envios pequenos consecutivos poderiam ser afetados pelo
+algoritmo de Nagle \citep{eddy2022}, que retém dados pequenos até a confirmação dos anteriores,
+introduzindo atrasos perceptíveis a cada pacote.
+
+% ------------------------------------------------------------ 5 SERVIDOR ---
+\primaria{O SERVIDOR}
+
+\subsection{Arquitetura de \textit{threads} e sincronização}
+
+O servidor atende cada cliente com duas \textit{threads} e um estado compartilhado. A
+\textit{thread} principal executa um laço de \cod{accept}; para cada conexão aceita, aloca uma
+estrutura de sessão e cria uma \textit{thread} de controle, que lê e executa os comandos do
+cliente. Depois do comando PORT, é criada a \textit{thread} de dados, que executa as
+transferências (LS, GET e PUT). As duas \textit{threads} da sessão cooperam por meio de uma
+``caixa de trabalho'', conforme a Figura~\ref{fig:caixa}: a \textit{thread} de controle grava o
+trabalho na caixa sob uma seção crítica e sinaliza um evento; a \textit{thread} de dados,
+que dorme em \cod{WaitForSingleObject} sem consumir processador, acorda, copia o trabalho e
+libera o \textit{lock} o mais cedo possível, para que a \textit{thread} de controle não fique
+bloqueada durante uma transferência demorada.
+
+\begin{figure}[H]
+\caption{Padrão ``caixa de trabalho'' entre as \textit{threads} de uma sessão}\label{fig:caixa}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[caixa,minimum width=4.3cm,minimum height=1.6cm] (t1) at (0,0)
+        {\textbf{\textit{Thread} de controle}\\(servidor) ou de comandos\\(cliente)};
+  \node[caixab,minimum width=4.6cm,minimum height=1.6cm] (cx) at (8,0)
+        {\textbf{Caixa de trabalho}\\\textit{job} + \cod{has_job}\\protegida por \cod{CRITICAL_SECTION}};
+  \node[caixa,minimum width=4.3cm,minimum height=1.6cm] (t2) at (8,-4.2)
+        {\textbf{\textit{Thread} de dados}\\executa LS, GET ou PUT};
+  \draw[seta] (t1) -- node[rot,above=1pt]{1. grava o \textit{job} (sob \textit{lock})} (cx);
+  \draw[seta] (t1.south) |- node[rot,above=1pt,pos=0.72]{2. \cod{SetEvent(job_event)}} (t2.west);
+  \draw[seta] (t2.north) -- node[rot,right=2pt]{3. copia o \textit{job}\\e solta o \textit{lock}} (cx.south);
+  \draw[setad] (t2.east) -- ++(1.7,0) |- node[rot,above=1pt,pos=0.18,xshift=-9pt]{4. \cod{SetEvent(transfer_done)}\\(somente no cliente)} (t1.north east |- t1.north);
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
+
+Os objetos de sincronização usados nos dois programas estão no Quadro~\ref{q:sync}. No servidor,
+estabeleceu-se uma regra para evitar \textit{deadlock}: quando é preciso manter dois
+\textit{locks}, a ordem é sempre o \textit{lock} da tabela de controle e depois o do console, e
+nenhuma função mantém ao mesmo tempo o \textit{lock} da tabela e o da sessão.
+
+\begin{table}[H]
+\caption{Objetos de sincronização utilizados}\label{q:sync}
+\centering\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.7cm}|>{\raggedright\arraybackslash}p{3.0cm}|X|}
+\hline
+\rowcolor{azulescuro}\hd{Objeto} & \hd{Tipo} & \hd{Finalidade}\\\hline
+\cod{g_table_lock} (servidor) & seção crítica & protege a tabela de controle, a reserva de vagas e o registro de arquivos em uso\\\hline
+\cod{lock} da sessão (servidor) & seção crítica & protege o \textit{job}, \cod{has_job}, \cod{running} e \cod{data_ok}\\\hline
+\cod{job_event} (servidor) & evento de reinício automático & acorda a \textit{thread} de dados quando há trabalho\\\hline
+\cod{g_console_lock} (comum) & seção crítica & impede que linhas de \textit{threads} diferentes se misturem (\cod{safe_printf})\\\hline
+\cod{g_lock} (cliente) & seção crítica & protege o \textit{job}, o resultado e os \textit{sockets} compartilhados\\\hline
+\cod{g_job_event} (cliente) & evento de reinício automático & thread de comandos $\rightarrow$ thread de dados: há trabalho\\\hline
+\cod{g_transfer_done} (cliente) & evento de reinício automático & thread de dados $\rightarrow$ thread de comandos: transferência concluída\\\hline
+\cod{g_data_ready} (cliente) & evento de reinício manual & sinaliza que o canal de dados foi aceito\\\hline
+\end{tabularx}
+\fonte{\autores}
+\end{table}
+
+\subsection{Tabela de controle e limite de sessões}
+
+O servidor mantém uma tabela de controle global, com uma entrada por cliente. Cada entrada
+guarda o estado de uso, o nome de usuário (\textit{login}), o endereço \textit{socket} (IP e
+porta) registrado no login, o mesmo endereço em formato de texto e o arquivo que o cliente está
+usando em uma transferência, informação empregada no controle de acesso concorrente (Seção~5.6).
+Todas as funções que acessam a tabela entram em \cod{g_table_lock}.
+
+O limite de sessões é aplicado no \cod{accept}. O limite máximo é 10, conforme o enunciado, e
+pode ser reduzido para até 2 por argumento de linha de comando, o que facilita demonstrar a
+recusa de clientes; valores fora da faixa são substituídos pelo padrão com um aviso. Quando
+todas as vagas estão ocupadas, o servidor exibe em seu console a mensagem ``Número de
+usuários excedido'', envia a mesma mensagem ao cliente, em um pacote de erro, e fecha a
+conexão com \cod{shutdown} antes de \cod{closesocket}, para que a mensagem chegue ao cliente
+antes do encerramento. A Figura~\ref{fig:vaga} mostra a função que reserva uma vaga: a
+contagem de sessões e a marcação do \textit{slot} ocorrem dentro do mesmo trecho protegido,
+pois, se fossem feitas em momentos separados, duas conexões simultâneas poderiam encontrar a
+mesma vaga livre e ocupá-la ao mesmo tempo.
+
+\begin{figure}[H]
+\caption{Reserva de vaga na tabela de controle (table\_reserve\_slot)}\label{fig:vaga}
+\begin{lstlisting}[style=azulc]
+static int table_reserve_slot(void)
+{
+    int i, slot = -1;
+    EnterCriticalSection(&g_table_lock);
+    if (table_count_locked() < g_max_clients) {
+        for (i = 0; i < MAX_CLIENTS; i++) {
+            if (!g_table[i].in_use) {
+                memset(&g_table[i], 0, sizeof(g_table[i]));
+                g_table[i].in_use = 1;
+                slot = i;
+                break;
+            }
+        }
+    }
+    LeaveCriticalSection(&g_table_lock);
+    return slot;
+}
+\end{lstlisting}
+\fonte{\autores}
+\end{figure}
+
+Sempre que uma sessão é aberta ou encerrada, e após cada login, o servidor imprime a tabela de
+controle com o número do \textit{slot}, o login e o endereço \textit{socket} de cada cliente,
+além do total de sessões ativas, o que permite demonstrar o requisito de manutenção da tabela.
+
+\subsection{Login e verificação da origem dos comandos}
+
+Ao receber o comando LOGIN, o servidor valida o nome de usuário (de 1 a 31 caracteres entre
+letras, números, ponto, hífen e sublinhado), obtém o endereço \textit{socket} do cliente com
+\cod{getpeername} e registra, na tabela, o nome e o endereço, atendendo aos requisitos de guardar
+o endereço e o nome do usuário. O login é recusado se outro cliente já estiver conectado com o
+mesmo nome, comparado sem distinção entre maiúsculas e minúsculas. Antes do login, o único
+comando aceito, além de QUIT, é o próprio LOGIN.
+
+A cada comando recebido depois do login, a \textit{thread} de controle obtém novamente o
+endereço de origem da conexão e o compara com o registrado na tabela (IP e porta); se não
+conferir, a sessão é encerrada com uma mensagem de erro. Em uma conexão TCP já estabelecida,
+o endereço do outro lado não muda, de modo que a verificação sempre é satisfeita; ela cumpre o
+requisito do enunciado e constitui uma defesa adicional, que seria essencial em um protocolo
+sobre UDP, no qual cada datagrama pode vir de qualquer origem.
+
+\subsection{Canal de dados em modo ativo}
+
+O canal de dados é criado quando o servidor recebe o comando PORT, após o login. O servidor
+valida a porta informada (número entre 1 e 65.535) e executa a função \cod{open_data_connection},
+cujo núcleo aparece na Figura~\ref{fig:dados}: cria um \textit{socket}, vincula-o à porta local
+20000 e conecta-o ao cliente. O endereço IP de destino é o mesmo da conexão de controle,
+obtido pelo \cod{accept}, e apenas a porta vem do comando PORT; assim, um cliente não consegue
+fazer o servidor conectar-se a uma terceira máquina, o que impede o ataque de rebote descrito na
+Seção~2.2 \citep{rfc2577}.
+
+\begin{figure}[H]
+\caption{Núcleo da abertura do canal de dados em modo ativo (sem o tratamento de erros)}\label{fig:dados}
+\begin{lstlisting}[style=azulc]
+ds = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+setsockopt(ds, SOL_SOCKET, SO_REUSEADDR,
+           (const char *)&reuse, sizeof(reuse));    /* antes do bind */
+
+local.sin_family      = AF_INET;
+local.sin_addr.s_addr = htonl(INADDR_ANY);
+local.sin_port        = htons(DATA_PORT);           /* porta 20000   */
+bind(ds, (struct sockaddr *)&local, sizeof(local));
+
+remote          = *client_addr;                     /* IP do accept  */
+remote.sin_port = htons(client_data_port);          /* porta do PORT */
+connect(ds, (struct sockaddr *)&remote, sizeof(remote));
+
+set_recv_timeout(ds, DATA_TIMEOUT_MS);              /* 30 s          */
+\end{lstlisting}
+\fonte{\autores}
+\end{figure}
+
+Como todos os clientes recebem conexões de dados originadas na mesma porta 20000, é necessário
+habilitar \cod{SO_REUSEADDR} antes do \cod{bind}. Isso é possível porque uma conexão TCP é
+identificada pela quádrupla (IP de origem, porta de origem, IP de destino, porta de destino), e
+cada cliente tem um destino diferente; sem a opção, o segundo cliente receberia o erro 10048
+(\cod{WSAEADDRINUSE}). Como essa opção permite que um \textit{socket} se vincule à força a uma
+porta em uso por outro \citep{microsoft4}, ela não é usada no \textit{socket} de escuta da
+porta 20001, evitando que um segundo processo ``roube'' a porta do servidor. O \textit{socket}
+de dados recebe ainda um tempo limite de 30 segundos para \cod{recv}, de modo que um cliente
+travado no meio de uma transferência não prenda a \textit{thread} indefinidamente.
+
+Diferentemente do FTP convencional, em que uma conexão de dados é aberta a cada transferência,
+esta implementação mantém um único canal de dados por sessão, aberto logo após o login e
+reutilizado por todas as transferências, que são delimitadas pelo pacote EOF\_DATA.
+
+\subsection{Execução dos comandos}
+
+\textbf{LS.} A \textit{thread} de dados percorre o diretório com \cod{FindFirstFileA} e
+\cod{FindNextFileA}, ignorando as entradas ``.'' e ``..'', e monta uma linha por item, com o
+tamanho dos arquivos (calculado a partir de duas metades de 32 bits) ou a marca \cod{<DIR>}
+para pastas. As linhas são agrupadas em pacotes FILE\_DATA de até 4.096 bytes, sem dividir
+nenhuma linha entre dois pacotes, e a listagem termina com um rodapé com o total de arquivos e
+pastas e com o pacote EOF\_DATA ``OK''.
+
+\textbf{GET.} A \textit{thread} de controle valida o nome, confirma que o arquivo existe e não
+é uma pasta, reserva o arquivo para leitura e o abre; depois entrega o trabalho à \textit{thread}
+de dados e responde OK pelo canal de controle. A \textit{thread} de dados lê o arquivo em blocos
+de 4.096 bytes, envia cada bloco em um pacote FILE\_DATA e conclui com EOF\_DATA, que carrega
+``OK'' ou, se a leitura falhou, ``ERRO'' com o motivo.
+
+\textbf{PUT.} Depois de validar o nome e reservar o arquivo para escrita, o servidor cria um
+arquivo temporário com o nome do arquivo acrescido de \cod{.part} e entrega o trabalho à
+\textit{thread} de dados, que recebe pacotes FILE\_DATA até o EOF\_DATA e os grava no arquivo
+temporário. Somente se o cliente informou sucesso e todas as gravações foram bem-sucedidas, o
+arquivo temporário é renomeado para o nome final com \cod{MoveFileExA} e a opção
+\cod{MOVEFILE_REPLACE_EXISTING}. Em caso de falha, o temporário é removido, de modo que um
+arquivo anterior com o mesmo nome nunca é substituído por um arquivo incompleto. Se a gravação
+falhar no meio do envio (por exemplo, por disco cheio), o servidor continua consumindo os
+pacotes até o EOF\_DATA, pois interromper a leitura deixaria o restante do arquivo no canal, que
+seria interpretado como outra mensagem e faria os dois lados perderem a sincronia. A confirmação
+final é enviada ao cliente por um pacote EOF\_DATA no canal de dados.
+
+\textbf{DELETE.} Após validar o nome e reservar o arquivo para escrita, o servidor chama
+\cod{DeleteFileA} e traduz os códigos de erro do sistema em mensagens claras: arquivo não
+encontrado, acesso negado ou arquivo aberto por outro programa.
+
+\textbf{BIN e ASCII.} O modo de transferência é guardado na sessão (padrão: BINARY) e copiado
+para cada trabalho no momento do pedido. A diferença entre os modos está no modo de abertura do
+arquivo pela biblioteca C: no modo BINARY, usam-se \cod{"rb"} e \cod{"wb"}, e os bytes são
+lidos e gravados exatamente como estão no disco; no modo ASCII, usam-se \cod{"r"} e \cod{"w"}, e,
+no Windows, a biblioteca converte \cod{}\textbackslash\cod{r}\textbackslash\cod{n} em \cod{}\textbackslash\cod{n}
+na leitura e faz a conversão inversa na escrita, além de tratar o byte 0x1A (Ctrl+Z) como fim de
+arquivo na leitura. Isso é adequado para arquivos de texto, mas corromperia imagens ou
+executáveis, razão pela qual BINARY é o modo padrão. Em ASCII, o tamanho transferido pode diferir
+do tamanho em disco, e por isso a mensagem do GET informa o tamanho ``no disco''.
+
+\textbf{QUIT.} O servidor responde com uma mensagem de despedida e encerra a sessão.
+
+\subsection{Controle de acesso concorrente a arquivos}
+
+Como vários clientes podem operar sobre o mesmo diretório ao mesmo tempo, o servidor registra,
+na entrada de cada cliente, o arquivo em uso e se o acesso é de leitura ou de escrita. A função
+\cod{file_reserve} aplica a regra clássica de leitores e escritor: vários clientes podem ler o
+mesmo arquivo simultaneamente; se alguém o escreve ou apaga, ninguém mais pode usá-lo; e, se
+alguém o lê, ninguém pode escrevê-lo ou apagá-lo. A comparação de nomes ignora diferenças entre
+maiúsculas e minúsculas, pois no Windows ``Foto.PNG'' e ``foto.png'' designam o mesmo arquivo.
+Em caso de conflito, o cliente recebe uma mensagem de arquivo em uso.
+
+\subsection{Segurança e robustez}
+
+O servidor expõe apenas a pasta \cod{data}, situada ao lado do executável; seu caminho é obtido
+com \cod{GetModuleFileName}, e não do diretório de onde o usuário executou o programa, e o
+cliente enxerga apenas o nome virtual \cod{/data/}, sem conhecer o caminho real do disco. A
+função \cod{is_valid_filename} garante que o cliente não consiga sair dessa pasta: rejeita
+nomes vazios ou longos demais, ``.'' e ``..'', separadores de caminho e dois-pontos, caracteres
+proibidos em nomes de arquivo do Windows, nomes que terminem em ponto ou espaço e os nomes
+reservados de dispositivos, também quando seguidos de extensão \citep{microsoft3}. Os nomes de
+usuário também são validados, e todo valor recebido da rede é verificado antes do uso, como o
+comprimento do pacote (Seção~4.5) e a porta do comando PORT.
+
+\subsection{Encerramento ordenado de sessões}
+
+Ao fim de uma sessão, a função \cod{end_session} segue uma ordem rigorosa: sinaliza à
+\textit{thread} de dados que deve parar e a acorda; chama \cod{shutdown} no \textit{socket} de
+dados, para destravar qualquer \cod{send} ou \cod{recv} em andamento; espera a \textit{thread}
+terminar; fecha um eventual arquivo de trabalho pendente, removendo o arquivo temporário de um
+PUT interrompido; fecha os \textit{sockets} e libera os objetos de sincronização; e, por fim,
+libera a vaga na tabela. O \textit{socket} só é fechado depois que a \textit{thread} termina,
+pois fechá-lo enquanto outra \textit{thread} o utiliza seria perigoso.
+
+% ------------------------------------------------------------- 6 CLIENTE ---
+\primaria{O CLIENTE}
+
+\subsection{Sequência de inicialização}
+
+O cliente executa, nesta ordem, os seguintes passos. Primeiro, cria um \textit{socket} de escuta
+para o canal de dados, com \cod{bind} na porta 0, o que instrui o sistema operacional a escolher
+uma porta livre, e descobre o número dessa porta com \cod{getsockname}; assim, vários clientes
+podem ser executados na mesma máquina, cada um com sua porta de dados. Segundo, conecta-se à
+porta 20001 do servidor, resolvendo o endereço com \cod{getaddrinfo}, que aceita tanto um
+endereço IP quanto um nome de máquina, e exibe uma mensagem informando que a conexão de
+controle foi estabelecida com sucesso ou, se falhar, que não foi possível estabelecê-la.
+Terceiro, lê a mensagem de boas-vindas; se, em vez dela, chegar uma resposta de erro, como
+``Número de usuários excedido'', exibe-a e encerra. Quarto, inicia a \textit{thread} de dados,
+que ficará aguardando a conexão do servidor. Quinto, envia o LOGIN e interpreta a resposta
+``máquina|diretório|mensagem'', usada no prompt. Sexto, envia o comando PORT com a porta de
+escuta e aguarda, por até 5 segundos, que a \textit{thread} de dados sinalize a aceitação da
+conexão. Somente então é iniciado o laço de comandos.
+
+\subsection{As duas \textit{threads} do cliente}
+
+Conforme o enunciado, o cliente possui duas \textit{threads}. A \textit{thread} principal cuida
+do prompt, da leitura dos comandos, do canal de controle e da exibição das respostas. A
+\textit{thread} de dados, criada antes do login, executa um \cod{accept} no \textit{socket} de
+escuta e só aceita a conexão se ela vier do endereço IP do servidor, recusando as demais. Aceita
+a conexão, fecha o \textit{socket} de escuta, sinaliza \cod{g_data_ready} e passa a esperar
+trabalhos.
+
+A coordenação segue o padrão da Figura~\ref{fig:caixa}. Para um LS, GET ou PUT, a
+\textit{thread} principal envia o comando pelo canal de controle e, se o servidor responder OK,
+grava o trabalho na caixa compartilhada, sinaliza \cod{g_job_event} e aguarda
+\cod{g_transfer_done}. A espera infinita é segura porque a \textit{thread} de dados sempre
+sinaliza o término, com sucesso ou erro, e porque suas chamadas \cod{recv} têm tempo limite.
+Ao concluir, a \textit{thread} principal imprime o resultado e devolve o prompt.
+
+\subsection{Interface de linha de comando}
+
+O prompt tem o formato exigido pelo enunciado, o nome da máquina e o diretório do servidor,
+por exemplo \cod{maquina01:/data/>}; ambos vêm da resposta ao LOGIN. O cliente aceita os
+comandos LS, GET, PUT, DELETE, BIN (ou BINARY), ASCII, QUIT e HELP, sem distinção entre
+maiúsculas e minúsculas. Os nomes de arquivo são validados também no cliente, com a mesma função
+do servidor, e o modo local (BINARY ou ASCII) só é alterado depois que o servidor responde OK
+ao comando de troca de modo, de modo que os dois lados nunca divergem.
+
+\subsection{Transferências}
+
+No \textbf{LS}, a \textit{thread} de dados imprime na tela cada pacote da listagem recebido até
+o EOF\_DATA. No \textbf{GET}, grava os blocos recebidos em um arquivo local; esse arquivo só é
+criado depois de o servidor ter respondido OK ao pedido, pois, se fosse criado antes, um
+``Arquivo não encontrado'' deixaria um arquivo vazio ou apagaria um arquivo local de mesmo nome.
+No \textbf{PUT}, o cliente abre o arquivo local antes de enviar o pedido, evitando incomodar o
+servidor com um arquivo inexistente; depois envia os blocos em pacotes FILE\_DATA, conclui com
+EOF\_DATA e aguarda a confirmação final do servidor, que informa se o arquivo foi gravado.
+Em qualquer das transferências, mesmo após um erro de gravação local, o cliente continua
+lendo os pacotes até o EOF\_DATA, pelo mesmo motivo apresentado para o servidor, e informa o
+resultado ao usuário com o tamanho transferido, o número de pacotes e o tempo gasto.
+
+\subsection{Tratamento de erros e encerramento}
+
+As funções de rede têm o retorno verificado, e os erros do Winsock são traduzidos em mensagens
+em português por \cod{print_wsa_error}, como ``conexão recusada'' ou ``tempo esgotado (firewall
+bloqueando?)''. O \textit{socket} de controle também tem tempo limite de 30 segundos para
+recebimento. No encerramento, o cliente sinaliza o término à \textit{thread} de dados, fecha o
+\textit{socket} de escuta, chama \cod{shutdown} no \textit{socket} de dados para destravar
+eventuais chamadas pendentes, aguarda o término da \textit{thread} e só então libera os
+demais recursos.
+
+\primaria{PORTABILIDADE MULTIPLATAFORMA}
+
+\subsection{Motivação e estratégia}
+
+A primeira versão do projeto dependia do Windows em quase todas as camadas: Winsock para a rede,
+\cod{CRITICAL_SECTION} e eventos para a sincronização, \cod{_beginthreadex} para as \textit{threads}
+e a API \cod{FindFirstFile}/\cod{MoveFileEx} para os arquivos. A segunda versão executa o mesmo
+código-fonte em Windows, Linux e macOS. A regra adotada foi \textit{não alterar o que já funciona
+no Windows}: no Windows, as chamadas da API Win32 continuam exatamente as mesmas, apenas agrupadas
+em funções auxiliares com prefixo \cod{plat_}; nos demais sistemas, o arquivo \cod{platform.h}
+oferece, com os \textit{mesmos nomes} do Windows, o pequeno subconjunto da API que o código usa
+(\cod{SOCKET}, \cod{closesocket}, \cod{CRITICAL_SECTION}, eventos, \cod{_beginthreadex} etc.),
+implementado com sockets BSD e \textit{threads} POSIX \citep{stevens,linuxsock}. Assim, a lógica de
+\cod{server.c}, \cod{client.c} e \cod{protocol.c} é a mesma nas três plataformas, e o protocolo
+da Seção~4 é idêntico no fio, de modo que um cliente de um sistema pode falar com o servidor de
+outro. A Figura~\ref{fig:camadas} mostra a organização em camadas.
+
+\begin{figure}[H]
+\caption{Camadas do código após a portabilidade}\label{fig:camadas}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[caixa,minimum width=9.4cm,minimum height=1.2cm] (app) at (0,4.3)
+        {\textbf{server.c} e \textbf{client.c}\\lógica da aplicação (a mesma em todos os sistemas)};
+  \node[caixa,minimum width=9.4cm,minimum height=1.2cm] (pro) at (0,2.4)
+        {\textbf{protocol.c} e \textbf{protocol.h}\\pacotes, \cod{send_all}/\cod{recv_all}, validações};
+  \node[caixa,minimum width=9.4cm,minimum height=1.2cm] (pla) at (0,0.5)
+        {\textbf{platform.h}\\camada de portabilidade (\cod{plat_*} e nomes do Windows)};
+  \node[caixab,minimum width=6.6cm,minimum height=1.5cm] (win) at (-4.0,-2.1)
+        {\textbf{Windows}\\Winsock 2.2 e Win32\\(chamadas inalteradas)};
+  \node[caixab,minimum width=6.6cm,minimum height=1.5cm] (pos) at (4.0,-2.1)
+        {\textbf{Linux e macOS}\\sockets BSD e pthreads\\(nomes do Windows emulados)};
+  \draw[seta] (app) -- (pro);
+  \draw[seta] (pro) -- (pla);
+  \draw[seta] (pla.south) -- ++(0,-0.35) -| (win.north);
+  \draw[seta] (pla.south) -- ++(0,-0.35) -| (pos.north);
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
+
+\subsection{O que muda em cada plataforma}
+
+O Quadro~\ref{q:portab} resume as diferenças tratadas pela camada de portabilidade e o modo como
+cada uma foi resolvida.
+
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{longtable}{|p{\cw{0.20}}|p{\cw{0.25}}|p{\cw{0.25}}|p{\cw{0.26}}|}
+\caption{Diferenças entre plataformas e solução adotada}\label{q:portab}\\
+\hline
+\rowcolor{azulescuro}\hd{Aspecto} & \hd{Windows} & \hd{Linux e macOS} & \hd{Solução}\\\hline
+\endfirsthead
+\hline
+\rowcolor{azulescuro}\hd{Aspecto} & \hd{Windows} & \hd{Linux e macOS} & \hd{Solução}\\\hline
+\endhead
+\multicolumn{4}{r}{\footnotesize\textit{Continua na próxima página}}\\
+\endfoot
+\multicolumn{4}{l}{\small\textbf{Fonte:} \autores}\\
+\endlastfoot
+Inicializar a rede & \cod{WSAStartup}, \cod{WSACleanup} & não existe; \cod{send} em conexão fechada gera \cod{SIGPIPE} & \cod{net_init} ignora \cod{SIGPIPE}; o erro \cod{EPIPE} continua sendo devolvido \citep{linuxsend}\\\hline
+Tipo e fechamento do \textit{socket} & \cod{SOCKET}, \cod{closesocket} & \cod{int}, \cod{close} & definições com os nomes do Windows\\\hline
+Códigos de erro & \cod{WSAGetLastError} & \cod{errno} & \cod{WSAGetLastError} mapeado para \cod{errno}; \cod{EAGAIN} vira \cod{ETIMEDOUT}\\\hline
+Tempo limite de \cod{recv} & \cod{DWORD} em milissegundos & \cod{struct timeval} \citep{linuxsock} & \cod{set_recv_timeout} com dois ramos\\\hline
+\textit{Threads} & \cod{_beginthreadex} & \cod{pthread_create} & função de mesmo nome sobre \textit{pthreads}\\\hline
+Seção crítica & \cod{CRITICAL_SECTION} (recursiva) & \cod{mutex} & \cod{mutex} recursivo\\\hline
+Eventos & \cod{CreateEvent}, \cod{SetEvent}, \cod{WaitForSingleObject} & não existem & \cod{mutex} e variável de condição, com reinício automático ou manual e espera com tempo limite\\\hline
+Listar a pasta & \cod{FindFirstFileA} & \cod{opendir}, \cod{stat} & \cod{plat_dir_*}; no POSIX a lista é ordenada sem distinção de maiúsculas, como no NTFS\\\hline
+Substituir arquivo & \cod{MoveFileExA} & \cod{rename} & \cod{plat_replace_file}\\\hline
+Apagar arquivo & \cod{DeleteFileA}, \cod{GetLastError} & \cod{unlink}, \cod{errno} & \cod{plat_delete_file} classifica o erro (não encontrado, negado, em uso)\\\hline
+Pasta do executável & \cod{GetModuleFileName} & \cod{/proc/self/exe} (Linux); \cod{_NSGetExecutablePath} (macOS) & \cod{plat_exe_path}\\\hline
+Console em UTF-8 & \cod{SetConsoleOutputCP} & já é UTF-8 & ramo apenas no Windows\\\hline
+Compilação & \cod{build.bat} (MinGW) & \cod{Makefile} (\cod{make}) & dois \textit{scripts}, mesmo código\\\hline
+\end{longtable}}
+
+\subsection{Diferenças de comportamento que exigiram atenção}
+
+\textbf{Encerrar uma escuta bloqueada.} No Windows, fechar o \textit{socket} de escuta do cliente
+faz o \cod{accept} da \textit{thread} de dados falhar e a \textit{thread} sair. No Linux e no macOS,
+\cod{close} não acorda uma \textit{thread} presa em \cod{accept}; por isso, nesses sistemas, o
+cliente chama \cod{shutdown} antes de \cod{close}.
+
+\textbf{Reiniciar o servidor.} Em Linux e macOS, a porta de controle fica retida por algum tempo
+depois que clientes se desconectam, e, sem \cod{SO_REUSEADDR}, reiniciar o servidor nesse intervalo
+falhava com ``endereço em uso''. O problema não existia no Windows e foi revelado pelos testes
+automatizados (Seção~9). Nos sistemas POSIX, o \textit{socket} de escuta passou a usar
+\cod{SO_REUSEADDR}. Isso é seguro porque, segundo o manual do Linux, um \textit{socket} pode se
+vincular a um endereço, com a opção, a menos que um \textit{socket} em escuta ativa já esteja
+vinculado a ele \citep{linuxsock}; logo, um segundo servidor continua sendo recusado, o que o teste
+T16 confirma. No Windows a escuta continua sem a opção (Seção~5.4).
+
+\textbf{Várias conexões de dados saindo da porta 20000.} No Linux, a reutilização de porta só é
+permitida se \cod{SO_REUSEADDR} estiver ligada em \textit{todos} os \textit{sockets} envolvidos, e o
+manual observa que no FreeBSD basta o \textit{socket} posterior \citep{linuxsock}. Como o servidor
+liga a opção em todos os \textit{sockets} de dados, o Linux atende ao requisito, e o teste T13 usa
+10 conexões simultâneas a partir da porta 20000. Para macOS e BSD, onde o comportamento difere, foi
+acrescentada também \cod{SO_REUSEPORT}, que permite vincular \textit{sockets} a um endereço e uma
+porta idênticos \citep{linuxsock}; esse ramo não foi executado em máquina real (Seção~10.2).
+
+\textbf{Modos ASCII e BINARY.} A diferença entre eles continua sendo o modo de abertura do arquivo.
+No Linux e no macOS, \cod{"r"} e \cod{"w"} não convertem fim de linha, pois o fim de linha nativo
+já é \textbackslash\cod{n}. Como o que trafega no fio é sempre \textbackslash\cod{n}, uma
+transferência ASCII entre Windows e Linux entrega o arquivo com o fim de linha da plataforma de
+destino, e BINARY entrega os mesmos bytes em qualquer combinação.
+
+\textbf{Nomes de arquivo.} A validação de nomes continua recusando os nomes reservados do Windows
+(CON, NUL etc.) em todas as plataformas, para que um arquivo criado no servidor Linux também possa
+ser baixado por um cliente Windows e para que o comportamento seja o mesmo em qualquer servidor.
+
+% ---------------------------------- 8 PROBLEMAS, DESAFIOS E SOLUÇÕES -------
+\primaria{PROBLEMAS, DESAFIOS E SOLUÇÕES ADOTADAS}
+
+O desenvolvimento envolveu desafios de projeto típicos de aplicações de rede concorrentes. O
+Quadro~\ref{q:problemas} reúne os principais, com a solução adotada em cada caso. Dois deles
+merecem destaque.
+
+O primeiro é a necessidade de que \textit{vários canais de dados saiam da mesma porta 20000}.
+Em uma implementação ingênua, o segundo cliente provocaria o erro \cod{WSAEADDRINUSE} (10048) no
+\cod{bind}. A solução foi ligar \cod{SO_REUSEADDR} no \textit{socket} de dados, aproveitando que
+a identidade de uma conexão TCP é a quádrupla de endereços e portas; o preço é a característica
+de segurança dessa opção no Windows \citep{microsoft4}, razão pela qual ela foi excluída do
+\textit{socket} de escuta (Seção~5.4).
+
+O segundo é uma \textit{condição de corrida na conclusão de transferências}. A marca de trabalho
+pendente era liberada somente depois do envio do último pacote; mas, assim que o cliente
+recebia o fim da transferência, mostrava o prompt, e o usuário podia digitar outro comando
+antes de o servidor liberar a marca, recebendo indevidamente a resposta ``canal ocupado''. A
+solução foi liberar a marca e o arquivo \textit{antes} de enviar o pacote EOF\_DATA.
+
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{longtable}{|p{\cw{0.06}}|p{\cw{0.45}}|p{\cw{0.48}}|}
+\caption{Problemas e desafios encontrados e soluções adotadas}\label{q:problemas}\\
+\hline
+\rowcolor{azulescuro}\hd{Nº} & \hd{Problema ou desafio} & \hd{Solução adotada}\\\hline
+\endfirsthead
+\hline
+\rowcolor{azulescuro}\hd{Nº} & \hd{Problema ou desafio} & \hd{Solução adotada}\\\hline
+\endhead
+\multicolumn{3}{r}{\footnotesize\textit{Continua na próxima página}}\\
+\endfoot
+\multicolumn{3}{l}{\small\textbf{Fonte:} \autores}\\
+\endlastfoot
+1 & A estrutura \cod{Packet} não pode ser enviada diretamente: o \textit{padding} e a ordem dos bytes variam entre máquinas e compiladores. & Serialização campo a campo em cabeçalho fixo de 9 bytes, com \cod{htonl}/\cod{ntohl} e \cod{memcpy} (Seção~4.2).\\\hline
+2 & O TCP é um fluxo de bytes: \cod{send} e \cod{recv} podem transferir apenas parte dos dados, e mensagens chegam coladas ou fragmentadas. & \cod{send_all} e \cod{recv_all} repetem as chamadas até completar a quantidade; \cod{recv_packet} lê o cabeçalho e depois exatamente \textit{len} bytes (Seção~4.5).\\\hline
+3 & Valores vindos da rede não são confiáveis: um \textit{len} inválido causaria estouro de \textit{buffer}. & \cod{recv_packet} rejeita \textit{len} maior que 4.096 antes de ler o \textit{payload}; nomes de arquivo, usuários e portas também são validados.\\\hline
+4 & Vários canais de dados precisam sair da porta 20000; o segundo \cod{bind} falharia com \cod{WSAEADDRINUSE}. & \cod{SO_REUSEADDR} no \textit{socket} de dados, antes do \cod{bind}; a opção não é usada no \textit{socket} de escuta (Seção~5.4).\\\hline
+5 & Vários clientes na mesma máquina precisam de portas de dados distintas. & O cliente faz \cod{bind} na porta 0, descobre a porta com \cod{getsockname} e a informa pelo comando PORT.\\\hline
+6 & Condição de corrida ao contar e reservar vagas de sessão. & Contagem e reserva no mesmo trecho protegido por \cod{g_table_lock} (\cod{table_reserve_slot}).\\\hline
+7 & Condição de corrida ao concluir transferências: o próximo comando recebia ``canal ocupado'' sem motivo. & \cod{finish_job} é chamado antes do envio do último pacote EOF\_DATA.\\\hline
+8 & Um erro de gravação no meio de um PUT ou GET desincronizaria o protocolo. & Os dois lados continuam consumindo pacotes até o EOF\_DATA, e só então reportam a falha.\\\hline
+9 & Um envio interrompido poderia destruir um arquivo existente. & O PUT grava em \cod{nome.part} e só renomeia com \cod{MoveFileExA} se tudo deu certo; no GET, o arquivo local só é criado após o OK do servidor.\\\hline
+10 & Clientes operando no mesmo arquivo ao mesmo tempo (leitura contra escrita ou remoção). & \cod{file_reserve}: regra de leitores e escritor na tabela de controle, com comparação de nomes sem distinção de maiúsculas.\\\hline
+11 & Nomes de arquivo maliciosos: caminhos, ``..'' e nomes reservados do Windows (CON, NUL etc.). & \cod{is_valid_filename} e confinamento à pasta \cod{data} \citep{microsoft3}.\\\hline
+12 & \textit{Threads} bloqueadas em \cod{send}/\cod{recv} impedem o encerramento; fechar um \textit{socket} em uso por outra \textit{thread} é perigoso. & \cod{shutdown} antes do fechamento, espera pelo término da \textit{thread} e \cod{closesocket} somente depois; tempos limite de 30 s com \cod{SO_RCVTIMEO}.\\\hline
+13 & Saída do console intercalada entre \textit{threads} e acentos exibidos incorretamente. & \cod{safe_printf} com seção crítica; console configurado para UTF-8.\\\hline
+14 & Erros de compilação com os cabeçalhos do Windows (redefinições de \cod{winsock.h}; \cod{getaddrinfo} não declarada). & \cod{_WIN32_WINNT} definida como \cod{0x0601} e \cod{winsock2.h} incluído antes de \cod{windows.h}; todos os arquivos incluem \cod{protocol.h} primeiro; \cod{-lws2_32} após os \cod{.c}.\\\hline
+15 & O \cod{printf} antigo do Windows não imprime com confiança inteiros de 64 bits. & \cod{format_bytes} monta os dígitos manualmente, com separador de milhar.\\\hline
+16 & No modo ASCII, o Windows converte fins de linha e interrompe a leitura no byte 0x1A, corrompendo arquivos binários. & O modo padrão é BINARY; o ASCII é opção explícita do usuário, e a diferença de tamanho é documentada.\\\hline
+17 & O \textit{firewall} do Windows pode bloquear a conexão de dados do modo ativo, que chega ao cliente. & O cliente exibe uma dica ao falhar o PORT, e a documentação orienta liberar \cod{client.exe} e \cod{server.exe}.\\\hline
+18 & Ataque de rebote: o cliente induzir o servidor a conectar-se a terceiros. & O servidor usa o IP obtido no \cod{accept}; do PORT vem apenas a porta \citep{rfc2577}.\\\hline
+19 & Atraso causado pelo algoritmo de Nagle ao enviar cabeçalho e \textit{payload} em dois envios. & Montagem em um único \textit{buffer} e uma única chamada a \cod{send_all} \citep{eddy2022}.\\\hline
+20 & No Linux e no macOS, \cod{send} em uma conexão já fechada gera \cod{SIGPIPE} e encerra o processo. & \cod{net_init} ignora \cod{SIGPIPE}; o erro \cod{EPIPE} é tratado como qualquer falha de envio \citep{linuxsend}.\\\hline
+21 & O tempo limite de \cod{recv} é uma \cod{struct timeval} nos sistemas POSIX e expira com \cod{EAGAIN}, não com \cod{WSAETIMEDOUT}. & \cod{set_recv_timeout} com dois ramos; \cod{EAGAIN} é mapeado para \cod{ETIMEDOUT} \citep{linuxsock}.\\\hline
+22 & Fechar o \textit{socket} de escuta não acorda a \textit{thread} presa em \cod{accept} no Linux e no macOS. & \cod{shutdown} antes de \cod{close}, nesses sistemas.\\\hline
+23 & Reiniciar o servidor logo após clientes saírem falhava com ``endereço em uso'' no Linux (revelado pelo teste T14). & \cod{SO_REUSEADDR} no \textit{socket} de escuta dos sistemas POSIX; um segundo servidor continua recusado (T16) \citep{linuxsock}.\\\hline
+24 & Várias conexões de dados saindo da porta 20000 também precisam funcionar fora do Windows. & \cod{SO_REUSEADDR} em todos os \textit{sockets} de dados e, no macOS e BSD, \cod{SO_REUSEPORT} (T13 no Linux).\\\hline
+25 & Eventos, \textit{threads} e seções críticas do Windows não existem no POSIX. & \cod{platform.h} implementa os mesmos nomes com \textit{mutex}, variáveis de condição e \textit{pthreads}, sem mudar \cod{server.c} e \cod{client.c}.\\\hline
+26 & Mudar o código poderia quebrar o que já funcionava no Windows. & As chamadas Win32 foram mantidas e agrupadas em \cod{plat_*}; a suíte de 16 testes foi aprovada também no Windows.\\\hline
+\end{longtable}}
+
+% ------------------------------------------------------ 8 VALIDAÇÃO --------
+\primaria{VALIDAÇÃO}
+
+\subsection{Estratégia}
+
+A validação combina três instrumentos: um roteiro de cenários derivado dos requisitos do enunciado
+e dos riscos da implementação, executado de forma automática pelo \textit{script}
+\cod{tests/run_tests.py}; a compilação com mais de um compilador; e a execução com
+\textit{sanitizers}, que detectam erros de memória, comportamento indefinido e condições de corrida.
+O \textit{script} usa os executáveis reais do servidor e do cliente, em pastas temporárias, e
+confere o resultado no terminal dos programas e nos arquivos gravados em disco, inclusive por
+comparação de \textit{hash} SHA-256. Os testes T01 a T12 correspondem ao roteiro original; T13 a T16
+foram acrescentados na segunda versão. O Quadro~\ref{q:testes} lista os cenários e os resultados.
+
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{longtable}{|p{\cw{0.075}}|p{\cw{0.17}}|p{\cw{0.545}}|p{\cw{0.14}}|}
+\caption{Testes automatizados e resultados (Linux e Windows)}\label{q:testes}\\
+\hline
+\rowcolor{azulescuro}\hd{ID} & \hd{Cenário} & \hd{Verificação} & \hd{Resultado}\\\hline
+\endfirsthead
+\hline
+\rowcolor{azulescuro}\hd{ID} & \hd{Cenário} & \hd{Verificação} & \hd{Resultado}\\\hline
+\endhead
+\multicolumn{4}{r}{\footnotesize\textit{Continua na próxima página}}\\
+\endfoot
+\multicolumn{4}{l}{\small\textbf{Fonte:} \autores}\\
+\endlastfoot
+T01 & Conexão e login & Prompt \cod{maquina:/data/>}, mensagens de conexão e linha do cliente na tabela de controle do servidor, com o endereço \textit{socket}. & Aprovado\\\hline
+T02 & Limite de sessões & Com \cod{server 2}, o terceiro cliente recebe ``Número de usuários excedido'' e encerra; o servidor registra a recusa. & Aprovado\\\hline
+T03 & Login duplicado & Segundo cliente com o mesmo nome (``ANA'' contra ``ana'') é recusado. & Aprovado\\\hline
+T04 & LS & Lista arquivo e pasta, com tamanho, e o rodapé de totais. & Aprovado\\\hline
+T05 & GET em ASCII e BINARY & Arquivo recebido com \textit{hash} igual ao original em BINARY e com conteúdo igual, ignorando a conversão de fim de linha, em ASCII; GET de arquivo inexistente não cria arquivo local. & Aprovado\\\hline
+T06 & PUT binário & Arquivo de 5 MiB gravado com \textit{hash} igual; GET de volta com \textit{hash} igual; nenhum \cod{.part} restante. & Aprovado\\\hline
+T07 & DELETE & Apaga arquivo existente; informa ``não encontrado'' para inexistente; recusa apagar pasta. & Aprovado\\\hline
+T08 & Nomes inválidos & Sete nomes (\cod{../x}, \cod{a/b}, \cod{CON}, \cod{NUL.txt}, \cod{a:b}, \cod{..}, \cod{a}\textbackslash\cod{b}) rejeitados; a pasta \cod{data} permanece intacta. & Aprovado\\\hline
+T09 & Acesso concorrente & Durante o PUT de 150 MiB, outro cliente recebe ``em uso'' ao apagar ou enviar o mesmo nome; ao final, o arquivo tem \textit{hash} igual e fica disponível para GET. & Aprovado\\\hline
+T10 & Falha no meio do PUT & Cliente encerrado à força durante o envio de 200 MiB: o \cod{.part} é removido e o arquivo anterior permanece íntegro (\textit{hash}). & Aprovado\\\hline
+T11 & Protocolo bruto & Comando antes do login, nome inválido e portas inválidas no PORT (0, texto, 70000, vazio) são recusados; \textit{len} de 2~GiB derruba só aquela sessão, e o servidor segue atendendo. & Aprovado\\\hline
+T12 & QUIT & Mensagem de despedida, código de saída 0 e tabela sem o cliente. & Aprovado\\\hline
+T13 & 10 clientes simultâneos & Dez GET de 20 MiB ao mesmo tempo, todos com \textit{hash} igual (dez canais de dados saindo da porta 20000); o 11º cliente é recusado. & Aprovado\\\hline
+T14 & Reinício do servidor & Servidor reiniciado logo após clientes se desconectarem sobe na mesma porta. & Aprovado\\\hline
+T15 & Servidor some & Cliente encerra por conta própria, dentro do tempo limite, quando o servidor desaparece. & Aprovado\\\hline
+T16 & Segundo servidor & Segundo servidor na mesma porta é recusado e o primeiro continua funcionando. & Aprovado\\\hline
+\end{longtable}}
+
+\subsection{Compiladores e \textit{sanitizers}}
+
+O código compila sem avisos com \cod{gcc} 13.3 e com \cod{clang}, usando \cod{-Wall -Wextra}. A suíte
+de 16 testes foi executada três vezes seguidas com compilação normal, uma vez com
+\textit{AddressSanitizer} e \textit{UndefinedBehaviorSanitizer} (memória e comportamento indefinido)
+e uma vez com \textit{ThreadSanitizer} (condições de corrida), sempre com todos os testes aprovados e
+sem nenhum relato dos \textit{sanitizers}. O \textit{script} falha o teste se encontrar essas
+mensagens na saída de qualquer programa.
+
+\subsection{Ambiente e limites da validação}
+
+Os testes foram executados em duas máquinas, ambas pela interface de \textit{loopback}: um Linux
+x86-64 (Ubuntu 24.04, com gcc 13.3 e clang) e um Windows com MinGW-w64, compilado com
+\cod{build.bat}. Nas duas, os 16 testes do Quadro~\ref{q:testes} foram aprovados; o Linux recebeu
+ainda as execuções com \textit{sanitizers}. No Windows cada teste levou cerca de 10~s, contra cerca
+de 1~s no Linux, tempo atribuído à criação de processos no sistema, sem efeito sobre os resultados.
+Na primeira execução no Windows, o teste T05 falhou porque comparava o \textit{hash} do arquivo
+recebido em modo ASCII, que no Windows ganha o fim de linha CRLF; o programa estava correto e o
+teste passou a comparar o conteúdo ignorando essa conversão. O macOS e a comunicação entre sistemas
+diferentes (por exemplo, cliente Windows e servidor Linux) ainda não foram exercitados em máquinas
+reais.
+
+\subsection{Verificação de integridade}
+
+Nos testes de transferência, o conteúdo dos arquivos é comparado antes e depois por uma função de
+\textit{hash} (SHA-256), pois isso detecta qualquer corrupção, inclusive a causada por uso indevido
+do modo ASCII em arquivos binários. Em testes manuais no Windows, pode-se usar o
+\cod{certutil -hashfile arquivo SHA256}. Para o modo ASCII, a comparação deve ser feita sobre
+arquivos de texto e levar em conta que as conversões de fim de linha podem alterar o tamanho em bytes.
+
+% ------------------------------------- 9 CONFORMIDADE E LIMITAÇÕES --------
+\primaria{ANÁLISE DE CONFORMIDADE E LIMITAÇÕES}
+
+\subsection{Conformidade com a especificação}
+
+O Quadro~\ref{q:conf} relaciona cada item do enunciado ao ponto do código que o atende.
+
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{longtable}{|p{\cw{0.08}}|p{\cw{0.45}}|p{\cw{0.46}}|}
+\caption{Conformidade com os requisitos do enunciado}\label{q:conf}\\
+\hline
+\rowcolor{azulescuro}\hd{Item} & \hd{Requisito} & \hd{Onde é atendido}\\\hline
+\endfirsthead
+\hline
+\rowcolor{azulescuro}\hd{Item} & \hd{Requisito} & \hd{Onde é atendido}\\\hline
+\endhead
+\multicolumn{3}{r}{\footnotesize\textit{Continua na próxima página}}\\
+\endfoot
+\multicolumn{3}{l}{\small\textbf{Fonte:} \autores}\\
+\endlastfoot
+1.a & Sessões FTP em modo ativo & \cod{open_data_connection}: o servidor conecta-se ao cliente.\\\hline
+1.b & Controle na porta 20001/TCP; dados na 20000/TCP, estabelecidos pelo servidor & \cod{main} (\cod{bind} na 20001); \cod{open_data_connection} (origem na 20000).\\\hline
+1.c & Mensagem de conexão estabelecida ou não & Servidor: \cod{control_thread_func}; cliente: mensagens de sucesso e de falha ao conectar.\\\hline
+1.d & De 2 a 10 sessões simultâneas & \cod{table_reserve_slot}; argumento \cod{max_clientes} (2 a 10).\\\hline
+1.d.I & Mensagem ``Número de usuários excedido'' & Laço de \cod{accept} do servidor; exibida também no cliente.\\\hline
+1.e & Guardar o endereço \textit{socket} no login & \cod{handle_login} e \cod{table_login} (\cod{getpeername}).\\\hline
+1.f & Guardar o nome do usuário & \cod{table_login} (campo \cod{username}).\\\hline
+1.g & Verificar a origem de cada comando & \cod{control_thread_func} e \cod{table_verify_origin}.\\\hline
+1.h & Transferências ASCII e BINARY & \cod{handle_mode}, \cod{handle_get} e \cod{handle_put} (\cod{"r"}/\cod{"w"} e \cod{"rb"}/\cod{"wb"}).\\\hline
+1.i & Tabela de controle com login e endereço de cada cliente & \cod{g_table}; \cod{table_print}.\\\hline
+1.j & Transferência de arquivos via TCP & Canal de dados: \cod{SOCK_STREAM}.\\\hline
+2.a & Cliente conecta na porta 20001/TCP & \cod{connect_to_server}.\\\hline
+2.b & Duas \textit{threads} no cliente & \cod{main} (comandos) e \cod{data_thread_func} (transferências).\\\hline
+2.c & Prompt com nome da máquina e diretório & \cod{command_loop}: \cod{maquina:/data/>}.\\\hline
+3.a & Pacote com número de sequência, código do comando e \textit{payload} & Estrutura \cod{Packet} e \cod{send_packet}/\cod{recv_packet}.\\\hline
+4.a & Comandos QUIT, GET, PUT, BIN, ASCII, LS e DELETE & \cod{command_loop} (cliente) e \cod{control_thread_func} (servidor).\\\hline
+5.a--b & Dicas: aplicação ECHO com os dois canais e duas \textit{threads} & Sugestão de desenvolvimento; o produto final implementa os dois canais (20001 e 20000) e as \textit{threads} em ambos os lados.\\\hline
+Apres. & Documento descrevendo cliente, servidor e protocolo, com referências, problemas e soluções & Seções 4 a 8 e Referências deste relatório.\\\hline
+Extra & Execução em Windows, Linux e macOS (não exigida) & \cod{platform.h} e \cod{Makefile}; Seção~7.\\\hline
+\end{longtable}}
+
+\subsection{Limitações}
+
+A implementação atende ao enunciado, mas possui limitações que convém registrar:
+
+\begin{enumerate}
+  \item o login apenas identifica o usuário; não há senha nem criptografia, e os dados
+        trafegam em texto claro, o que o torna adequado a ambiente didático, mas não a redes
+        não confiáveis (a RFC 2577 discute, por exemplo, os riscos de adivinhação de senhas por
+        força bruta em servidores FTP \citep{rfc2577});
+  \item só existe o modo ativo; clientes atrás de NAT ou de \textit{firewall} que bloqueie
+        conexões de entrada precisam de liberação explícita, e não há modo passivo;
+  \item o servidor aceita no comando PORT qualquer porta de 1 a 65.535, inclusive as inferiores
+        a 1024, que a RFC 2577 recomenda recusar \citep{rfc2577}; o risco é reduzido porque o IP
+        de destino é sempre o do próprio cliente;
+  \item no Windows, o \textit{socket} de dados usa \cod{SO_REUSEADDR}, e a documentação adverte que
+        essa opção, ao permitir o sequestro de portas, torna uma aplicação não segura, e
+        recomenda \cod{SO_EXCLUSIVEADDRUSE} em servidores \citep{microsoft4}; o \textit{socket}
+        de escuta, porém, não usa a opção no Windows e poderia, em melhoria futura, adotar a
+        recomendada;
+  \item no modo ASCII, a conversão de fim de linha é delegada à biblioteca C de cada lado, de
+        modo que no fio o fim de linha é o \textbackslash\cod{n}, e não a sequência CRLF da forma
+        canônica NVT-ASCII da RFC 959 \citep{rfc959};
+  \item existe apenas um canal de dados por sessão e uma transferência por vez; se o canal se
+        perder, é preciso reconectar o cliente, e não há retomada de transferências interrompidas;
+  \item não há subdiretórios nem comando para mudar de diretório, e a listagem cobre somente a
+        pasta \cod{data};
+  \item o código suporta apenas IPv4 e usa as versões ANSI das funções de arquivo no Windows, de
+        modo que nomes com caracteres fora da página de código local não são tratados;
+  \item a validação automatizada foi executada em Linux e em Windows; o macOS (incluindo o uso de
+        \cod{SO_REUSEPORT}) e a interoperação entre sistemas diferentes não foram testados em
+        máquinas reais;
+  \item os testes cobrem uma máquina e a interface de \textit{loopback}; não há testes de carga
+        prolongada, de perda de pacotes nem de redes reais.
+\end{enumerate}
+
+\subsection{Trabalhos futuros}
+
+Como evolução, propõem-se: implementar o modo passivo; acrescentar autenticação por senha e
+proteção do canal com TLS; recusar portas inferiores a 1024 no comando PORT e usar
+\cod{SO_EXCLUSIVEADDRUSE} no \textit{socket} de escuta no Windows; permitir navegação em
+subdiretórios; adotar a forma canônica NVT-ASCII; suportar IPv6 e nomes de arquivo em Unicode;
+executar a suíte de testes em integração contínua nos três sistemas, com clientes e servidores de
+sistemas diferentes; e validar o ramo do macOS em máquina real.
+
+% ---------------------------------------------------------- 10 CONCLUSÃO --
+\primaria{CONSIDERAÇÕES FINAIS}
+
+Este trabalho resultou em uma aplicação cliente-servidor FTP em modo ativo, em C, que roda em
+Windows, Linux e macOS a partir do mesmo código-fonte e cumpre os requisitos do enunciado:
+servidor concorrente, com 2 a 10 sessões, tabela de controle, verificação de origem dos comandos,
+canal de controle na porta 20001 e canal de dados originado na porta 20000; cliente de duas
+\textit{threads} com prompt informativo; protocolo de pacotes com número de sequência, comando e
+\textit{payload}; e os comandos QUIT, GET, PUT, BIN, ASCII, LS e DELETE.
+
+O desenvolvimento permitiu consolidar conceitos centrais da disciplina. O primeiro é que o TCP
+entrega um fluxo de bytes e que o enquadramento das mensagens é responsabilidade do protocolo de
+aplicação. O segundo é a separação entre canais de controle e de dados, que explica o desenho do
+FTP e seus problemas de segurança, como o ataque de rebote. O terceiro é a programação
+concorrente, na qual a correção depende de reduzir as seções críticas, de uma ordem disciplinada
+de \textit{locks} e de um encerramento cuidadoso das \textit{threads}. O quarto é a atenção às
+particularidades de cada plataforma, como as conversões do modo texto, os nomes reservados, o
+comportamento de \cod{SO_REUSEADDR} e o tratamento de \cod{SIGPIPE}. O quinto é que a portabilidade
+se resolve isolando as diferenças em uma camada pequena, e que só testes automatizados, executados
+em cada plataforma, revelam problemas como o do reinício do servidor.
+
+Como limitações principais, a aplicação não oferece autenticação por senha, criptografia nem modo
+passivo, e a validação automatizada foi feita em Linux e Windows, restando o macOS e a interoperação entre sistemas, conforme os trabalhos futuros indicados na Seção~10.3. Ainda assim, o código, organizado em
+um módulo comum, uma camada de portabilidade e dois programas, serve de base clara para essas
+extensões.
+
+% ----------------------------------------------------------- REFERÊNCIAS ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\texorpdfstring{REFERÊNCIAS}{Referências}}
+\begin{center}{\normalfont\fontsize{12}{14}\bfseries\color{azulescuro}REFERÊNCIAS}\end{center}
+\vspace{10pt}
+\begingroup
+\singlespacing
+\setlength{\parindent}{0pt}
+\raggedright
+\setlength{\bibhang}{0pt}
+\setlength{\bibsep}{12pt}
+\renewcommand{\bibsection}{}
+\begin{thebibliography}{99}
+
+\bibitem[{Allman; Ostermann(1999)}]{rfc2577}
+ALLMAN, M.; OSTERMANN, S. \textbf{FTP security considerations}. [S. l.]: Network Working
+Group, maio 1999. (Request for Comments, 2577). Disponível em:
+\url{https://www.rfc-editor.org/rfc/rfc2577}. Acesso em: 3 dez. 2026.
+
+\bibitem[{ABNT(2023)}]{nbr10520}
+ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. \textbf{ABNT NBR 10520}: informação e documentação:
+citações em documentos: apresentação. 2. ed. Rio de Janeiro: ABNT, 2023. 19 p.
+
+\bibitem[{ABNT(2024)}]{nbr14724}
+ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. \textbf{ABNT NBR 14724}: informação e documentação:
+trabalhos acadêmicos: apresentação. 4. ed. Rio de Janeiro: ABNT, 2024.
+
+\bibitem[{ABNT(2018)}]{nbr6023}
+ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. \textbf{ABNT NBR 6023}: informação e documentação:
+referências: elaboração. 2. ed. Rio de Janeiro: ABNT, 2018.
+
+\bibitem[{Eddy(2022)}]{eddy2022}
+EDDY, W. (ed.). \textbf{Transmission control protocol (TCP)}. [S. l.]: Internet Engineering
+Task Force (IETF), ago. 2022. (Request for Comments, 9293). DOI: 10.17487/RFC9293. Disponível
+em: \url{https://www.rfc-editor.org/info/rfc9293}. Acesso em: 3 dez. 2026.
+
+\bibitem[{Hall(2026)}]{beej}
+HALL, B. J. \textbf{Beej's guide to network programming}: using Internet sockets. Versão 3.3.2.
+[S. l.], 18 abr. 2026. Disponível em: \url{https://beej.us/guide/bgnet/}. Acesso em: 3 dez. 2026.
+
+\bibitem[{Kurose; Ross(2021)}]{kurose}
+KUROSE, J. F.; ROSS, K. W. \textbf{Redes de computadores e a Internet}: uma abordagem
+top-down. 8. ed. Porto Alegre: Bookman, 2021.
+
+\bibitem[{Linux man-pages(2025)}]{linuxsend}
+LINUX MAN-PAGES PROJECT. \textbf{send(2)}: send a message on a socket. Linux man-pages 6.19.
+[S. l.], 29 out. 2025. Disponível em: \url{https://man7.org/linux/man-pages/man2/send.2.html}.
+Acesso em: 7 dez. 2026.
+
+\bibitem[{Linux man-pages(2026)}]{linuxsock}
+LINUX MAN-PAGES PROJECT. \textbf{socket(7)}: Linux socket interface. Linux man-pages 6.19.
+[S. l.], 5 jun. 2026. Disponível em: \url{https://man7.org/linux/man-pages/man7/socket.7.html}.
+Acesso em: 7 dez. 2026.
+
+\bibitem[{Microsoft([s. d.]a)}]{microsoft1}
+MICROSOFT. \textbf{Critical section objects}. [S. l.]: Microsoft Learn, [s. d.]. Disponível em:
+\url{https://learn.microsoft.com/en-us/windows/win32/sync/critical-section-objects}. Acesso em:
+3 dez. 2026.
+
+\bibitem[{Microsoft([s. d.]b)}]{microsoft2}
+MICROSOFT. \textbf{Initializing Winsock}. [S. l.]: Microsoft Learn, [s. d.]. Disponível em:
+\url{https://learn.microsoft.com/en-us/windows/win32/winsock/initializing-winsock}. Acesso em:
+3 dez. 2026.
+
+\bibitem[{Microsoft([s. d.]c)}]{microsoft3}
+MICROSOFT. \textbf{Naming files, paths, and namespaces}. [S. l.]: Microsoft Learn, [s. d.].
+Disponível em: \url{https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file}. Acesso
+em: 3 dez. 2026.
+
+\bibitem[{Microsoft([s. d.]d)}]{microsoft4}
+MICROSOFT. \textbf{Using SO\_REUSEADDR and SO\_EXCLUSIVEADDRUSE}. [S. l.]: Microsoft Learn,
+[s. d.]. Disponível em:
+\url{https://learn.microsoft.com/en-us/windows/win32/winsock/using-so-reuseaddr-and-so-exclusiveaddruse}.
+Acesso em: 3 dez. 2026.
+
+\bibitem[{Postel; Reynolds(1985)}]{rfc959}
+POSTEL, J.; REYNOLDS, J. \textbf{File transfer protocol (FTP)}. [S. l.]: Network Working Group,
+out. 1985. (Request for Comments, 959). Disponível em:
+\url{https://www.rfc-editor.org/rfc/rfc959}. Acesso em: 3 dez. 2026.
+
+\bibitem[{Stevens; Fenner; Rudoff(2004)}]{stevens}
+STEVENS, W. R.; FENNER, B.; RUDOFF, A. M. \textbf{UNIX network programming}: the sockets
+networking API. 3. ed. Boston: Addison-Wesley, 2004. v. 1.
+
+\bibitem[{Tanenbaum; Wetherall(2011)}]{tanenbaum}
+TANENBAUM, A. S.; WETHERALL, D. J. \textbf{Redes de computadores}. Tradução de Daniel Vieira.
+5. ed. São Paulo: Pearson Prentice Hall, 2011.
+
+\end{thebibliography}
+\endgroup
+
+% ------------------------------------------------------------- APÊNDICE A --
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{\texorpdfstring{APÊNDICE A -- MANUAL DE UTILIZAÇÃO}{Apêndice A - Manual de utilização}}
+\begin{center}{\normalfont\fontsize{12}{14}\bfseries\color{azulescuro}APÊNDICE A -- MANUAL DE UTILIZAÇÃO}\end{center}
+\vspace{10pt}
+
+\noindent\textbf{A.1 Requisitos e compilação}
+
+\textit{Windows:}
+
+\begin{enumerate}
+  \item Windows com o MinGW-w64 instalado e o \textit{gcc} acessível no \textit{path}
+        (verificar com \cod{gcc --version});
+  \item na pasta do projeto, executar \cod{.}\textbackslash\cod{build.bat} no PowerShell (ou
+        \cod{build} no Prompt de Comando);
+  \item na primeira execução, permitir \cod{server.exe} e \cod{client.exe} no \textit{firewall}
+        do Windows para redes privadas; o cliente também precisa aceitar conexões de entrada,
+        pois, no modo ativo, é o servidor que conecta ao cliente.
+\end{enumerate}
+
+\textit{Linux e macOS:}
+
+\begin{enumerate}
+  \item compilador C (\cod{gcc} ou \cod{clang}) e \cod{make}; no macOS, as \textit{Command Line
+        Tools} (\cod{xcode-select --install});
+  \item na pasta do projeto, executar \cod{make};
+  \item liberar, se houver \textit{firewall} ativo, as conexões de entrada do cliente (portas
+        efêmeras) e a porta 20001/TCP no servidor.
+\end{enumerate}
+
+\textit{Testes automatizados (com Python 3):}
+\cod{python3 tests/run_tests.py} (no Windows, \cod{python tests}\textbackslash\cod{run_tests.py}); para
+rodar só alguns, acrescentar os identificadores, por exemplo \cod{t01 t09}.
+
+\vspace{6pt}
+\noindent\textbf{A.2 Execução}
+
+O servidor deve ser iniciado antes dos clientes. O cliente deve ser executado de dentro da pasta
+\cod{client}, pois lê e grava arquivos na pasta atual. Em duas máquinas, informa-se o endereço IP
+do servidor ao cliente, e a porta 20001 deve estar liberada no servidor. O Quadro~\ref{q:args}
+resume os argumentos.
+
+\begin{table}[H]
+\caption{Argumentos de linha de comando}\label{q:args}
+\centering\singlespacing\small
+\renewcommand{\arraystretch}{1.3}
+\arrayrulecolor{azulborda}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{5.2cm}|X|}
+\hline
+\rowcolor{azulescuro}\hd{Comando} & \hd{Descrição}\\\hline
+\cod{server}\textbackslash\cod{server.exe [max_clientes]} (Windows) ou \cod{./server/server [max_clientes]} & inicia o servidor; \cod{max_clientes} (2 a 10) limita as sessões simultâneas; padrão 10\\\hline
+\cod{client.exe [servidor] [usuario]} (Windows) ou \cod{./client [servidor] [usuario]} & inicia o cliente; \cod{servidor} é um IP ou nome (padrão \cod{127.0.0.1}); se o usuário for omitido, é solicitado\\\hline
+\end{tabularx}
+\fonte{\autores}
+\end{table}
+
+\vspace{6pt}
+\noindent\textbf{A.3 Exemplo ilustrativo de sessão}
+
+A Figura~\ref{fig:sessao} mostra uma sessão ilustrativa, montada a partir dos formatos de
+mensagem do código; a ordem exata das linhas e os valores (nome da máquina, porta de dados,
+tempos) variam em cada execução.
+
+\begin{figure}[H]
+\caption{Exemplo ilustrativo de sessão do cliente}\label{fig:sessao}
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,rulecolor=\color{azulborda},
+                 formatcom=\color{azulescuro},framesep=4pt]
+[cliente] Canal de dados vai esperar na porta local <porta>
+[cliente] Conectando em 127.0.0.1:20001 ...
+[cliente] Conexão de controle estabelecida com sucesso.
+[servidor] Servidor FTP em <maquina>. Faça login.
+[controle] Bem-vindo, ana! Modo de transferência atual: BINARY.
+[controle] Conexão de dados estabelecida com sucesso.
+
+Digite HELP para ver os comandos.
+<maquina>:/data/> LS
+         exemplo.txt                                      164 bytes
+  1 arquivo(s), 0 pasta(s)
+<maquina>:/data/> GET exemplo.txt
+[controle] Enviando 'exemplo.txt' (164 bytes no disco) em modo BINARY.
+[dados] 'exemplo.txt' recebido: 164 bytes em 1 pacote(s), 0.00 s.
+<maquina>:/data/> QUIT
+[controle] Até logo, ana!
+\end{Verbatim}
+\fonte{\autores}
+\end{figure}
+
+\end{document}

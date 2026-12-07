@@ -1,0 +1,2 @@
+Arquivo de teste do cliente.
+Use "PUT teste_put.txt" para enviá-lo ao servidor.

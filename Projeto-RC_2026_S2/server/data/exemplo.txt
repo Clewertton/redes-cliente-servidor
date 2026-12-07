@@ -1,0 +1,3 @@
+Arquivo de exemplo do diretório exposto pelo servidor FTP.
+Teste com: LS, GET exemplo.txt, DELETE exemplo.txt.
+Linha com acentuação: ação, coração, órgão.
