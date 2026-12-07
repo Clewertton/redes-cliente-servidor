@@ -456,7 +456,7 @@ próprio enquadramento das mensagens, por exemplo com um campo de comprimento no
 as chamadas de envio e recebimento precisam ser repetidas até que a quantidade desejada de
 bytes seja transferida \citep{stevens,beej}. O TCP também prevê o algoritmo de Nagle, que
 pode reter o envio de pequenos segmentos enquanto há dados não confirmados \citep{eddy2022},
-fato que influencia a forma de montar os pacotes (Seção~4.5).
+fato que influencia a forma de montar os pacotes (Seção~4.6).
 
 \subsection{Programação com \textit{sockets} e concorrência no Windows e em sistemas POSIX}
 
@@ -645,6 +645,41 @@ conteúdo a transferir, os dados trafegam pelo canal de dados.
 \fonte{\autores}
 \end{figure}
 
+\subsection{Estados de uma sessão}
+
+Do ponto de vista do servidor, cada sessão percorre os estados da Figura~\ref{fig:estados}.
+Os comandos de arquivo só são aceitos depois do LOGIN e do PORT; um LOGIN recusado mantém a
+sessão no mesmo estado, e um cliente recusado por limite de sessões nem chega a ocupar uma vaga
+(a conexão é encerrada logo após a mensagem de erro, sem entrar no diagrama).
+Qualquer erro de comunicação, o comando QUIT ou o encerramento do servidor levam ao estado final,
+em que a vaga na tabela de controle é liberada.
+
+\begin{figure}[H]
+\caption{Diagrama de estados de uma sessão no servidor}\label{fig:estados}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  est/.style={draw=azulescuro,fill=azulclaro,rounded corners=8pt,thick,align=center,
+              font=\footnotesize,inner sep=5pt,minimum width=2.8cm,minimum height=1.1cm},
+  fim/.style={draw=azulescuro,fill=white,rounded corners=8pt,very thick,align=center,
+              font=\footnotesize,inner sep=5pt,minimum width=2.8cm,minimum height=1.1cm}]
+  \node[est] (a) at (0,0)     {Conectado\\(vaga reservada)};
+  \node[est] (b) at (5.2,0)   {Identificado\\(após LOGIN)};
+  \node[est] (c) at (10.4,0)  {Pronto\\(PORT aceito)};
+  \node[est] (d) at (10.4,-3.4) {Transferindo\\(GET, PUT ou LS)};
+  \node[fim] (e) at (5.2,-3.4)  {Encerrada\\(vaga liberada)};
+  \draw[seta] (-2.4,0) -- node[rot,above]{conexão\\aceita} (a);
+  \draw[seta] (a) -- node[rot,above]{LOGIN\\válido} (b);
+  \draw[seta] (b) -- node[rot,above]{PORT\\válido} (c);
+  \draw[seta] ([xshift=-0.6cm]c.south) -- node[rot,left]{pedido\\aceito} ([xshift=-0.6cm]d.north);
+  \draw[seta] ([xshift=0.6cm]d.north) -- node[rot,right]{EOF\_DATA\\e resposta} ([xshift=0.6cm]c.south);
+  \draw[setad] (a.north) to[out=70,in=110,looseness=7] node[rot,above,pos=.5]{LOGIN inválido ou repetido:\\ERROR e permanece} (a.north west);
+  \draw[setad] (a.south) -- node[rot,left,pos=.45]{QUIT ou\\queda} (e.north west);
+  \draw[setad] (c.south west) -- node[rot,above,sloped,pos=.4]{QUIT ou erro} (e.north east);
+  \draw[setad] (d) -- node[rot,above]{falha ou QUIT} (e);
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
+
 \subsection{Formato do pacote}
 
 Todas as mensagens, de controle e de dados, usam o mesmo formato de pacote, ilustrado na
@@ -653,7 +688,7 @@ pelo código do comando (1 byte) e pelo comprimento do \textit{payload} (4 bytes
 \textit{payload}, que ocupa de 0 a 4.096 bytes. Esse formato contempla os três campos exigidos
 pelo enunciado: código do pacote (número de sequência), código do comando e campo para
 transferência de arquivo (\textit{payload}). O campo de comprimento é um acréscimo necessário
-ao enquadramento, conforme a Seção~4.5.
+ao enquadramento, conforme a Seção~4.6.
 
 \begin{figure}[H]
 \caption{Estrutura do pacote do protocolo}\label{fig:pacote}
@@ -1028,7 +1063,50 @@ nomes vazios ou longos demais, ``.'' e ``..'', separadores de caminho e dois-pon
 proibidos em nomes de arquivo do Windows, nomes que terminem em ponto ou espaço e os nomes
 reservados de dispositivos, também quando seguidos de extensão \citep{microsoft3}. Os nomes de
 usuário também são validados, e todo valor recebido da rede é verificado antes do uso, como o
-comprimento do pacote (Seção~4.5) e a porta do comando PORT.
+comprimento do pacote (Seção~4.6) e a porta do comando PORT.
+
+\subsection{Fluxo de um GET ou PUT no servidor}
+
+O fluxograma da Figura~\ref{fig:fluxo} mostra o caminho de um pedido de transferência. A
+\textit{thread} de controle faz todas as verificações e só então entrega a tarefa à \textit{thread}
+de dados; qualquer falha antes disso responde ERROR e desfaz o que já havia sido reservado. A
+transferência propriamente dita ocorre depois da resposta OK, no canal de dados, e a reserva do
+arquivo só é liberada ao final dela.
+
+\begin{figure}[H]
+\caption{Fluxo de um pedido GET ou PUT no servidor}\label{fig:fluxo}
+\centering
+\begin{tikzpicture}[node distance=0.55cm,
+  dec/.style={draw=azulmedio,fill=white,thick,diamond,aspect=3,align=center,
+              font=\scriptsize,inner xsep=1pt,inner ysep=1pt},
+  err/.style={draw=azulborda,fill=azulzebra,rounded corners=3pt,thick,align=center,
+              font=\scriptsize,inner sep=3pt,minimum width=4.2cm}]
+  \node[caixa,minimum width=5.4cm] (n0) {Recebe GET ou PUT com o nome (controle)};
+  \node[dec,below=of n0] (d1) {Nome válido?};
+  \node[dec,below=of d1] (d2) {Existe e não é pasta?\\(PUT: não há pasta com esse nome)};
+  \node[dec,below=of d2] (d3) {\cod{file_reserve} obtida?};
+  \node[dec,below=of d3] (d4) {Arquivo aberto?\\(GET: leitura; PUT: \cod{.part})};
+  \node[dec,below=of d4] (d5) {Tarefa entregue à \textit{thread} de dados?};
+  \node[caixa,minimum width=5.4cm,below=of d5] (n6) {Responde OK ao cliente};
+  \node[caixa,minimum width=5.4cm,below=of n6] (n7)
+        {\textit{Thread} de dados: blocos \cod{FILE_DATA}\\e \cod{EOF_DATA} no canal de dados};
+  \node[caixa,minimum width=5.4cm,below=of n7] (n8)
+        {PUT: renomeia \cod{.part} para o nome final\\(erro: remove \cod{.part});\\libera a reserva e envia a resposta final};
+  \node[err,right=1.2cm of d1] (e1) {ERROR: nome inválido};
+  \node[err,right=1.2cm of d2] (e2) {ERROR: não encontrado\\ou é pasta};
+  \node[err,right=1.2cm of d3] (e3) {ERROR: arquivo em uso};
+  \node[err,right=1.2cm of d4] (e4) {Libera a reserva;\\ERROR: não abriu};
+  \node[err,right=1.2cm of d5] (e5) {Fecha, remove \cod{.part}, libera;\\ERROR: ocupado ou sem vaga};
+  \draw[seta] (n0) -- (d1);
+  \foreach \a/\b in {d1/d2,d2/d3,d3/d4,d4/d5,d5/n6}
+    \draw[seta] (\a) -- node[rot,right,pos=.5]{sim} (\b);
+  \draw[seta] (n6) -- (n7);
+  \draw[seta] (n7) -- (n8);
+  \foreach \a/\b in {d1/e1,d2/e2,d3/e3,d4/e4,d5/e5}
+    \draw[setad] (\a.east) -- node[rot,above]{não} (\b.west);
+\end{tikzpicture}
+\fonte{\autores}
+\end{figure}
 
 \subsection{Encerramento ordenado de sessões}
 
@@ -1250,8 +1328,8 @@ solução foi liberar a marca e o arquivo \textit{antes} de enviar o pacote EOF\
 \endfoot
 \multicolumn{3}{l}{\small\textbf{Fonte:} \autores}\\
 \endlastfoot
-1 & A estrutura \cod{Packet} não pode ser enviada diretamente: o \textit{padding} e a ordem dos bytes variam entre máquinas e compiladores. & Serialização campo a campo em cabeçalho fixo de 9 bytes, com \cod{htonl}/\cod{ntohl} e \cod{memcpy} (Seção~4.2).\\\hline
-2 & O TCP é um fluxo de bytes: \cod{send} e \cod{recv} podem transferir apenas parte dos dados, e mensagens chegam coladas ou fragmentadas. & \cod{send_all} e \cod{recv_all} repetem as chamadas até completar a quantidade; \cod{recv_packet} lê o cabeçalho e depois exatamente \textit{len} bytes (Seção~4.5).\\\hline
+1 & A estrutura \cod{Packet} não pode ser enviada diretamente: o \textit{padding} e a ordem dos bytes variam entre máquinas e compiladores. & Serialização campo a campo em cabeçalho fixo de 9 bytes, com \cod{htonl}/\cod{ntohl} e \cod{memcpy} (Seção~4.3).\\\hline
+2 & O TCP é um fluxo de bytes: \cod{send} e \cod{recv} podem transferir apenas parte dos dados, e mensagens chegam coladas ou fragmentadas. & \cod{send_all} e \cod{recv_all} repetem as chamadas até completar a quantidade; \cod{recv_packet} lê o cabeçalho e depois exatamente \textit{len} bytes (Seção~4.6).\\\hline
 3 & Valores vindos da rede não são confiáveis: um \textit{len} inválido causaria estouro de \textit{buffer}. & \cod{recv_packet} rejeita \textit{len} maior que 4.096 antes de ler o \textit{payload}; nomes de arquivo, usuários e portas também são validados.\\\hline
 4 & Vários canais de dados precisam sair da porta 20000; o segundo \cod{bind} falharia com \cod{WSAEADDRINUSE}. & \cod{SO_REUSEADDR} no \textit{socket} de dados, antes do \cod{bind}; a opção não é usada no \textit{socket} de escuta (Seção~5.4).\\\hline
 5 & Vários clientes na mesma máquina precisam de portas de dados distintas. & O cliente faz \cod{bind} na porta 0, descobre a porta com \cod{getsockname} e a informa pelo comando PORT.\\\hline
@@ -1354,6 +1432,43 @@ Nos testes de transferência, o conteúdo dos arquivos é comparado antes e depo
 do modo ASCII em arquivos binários. Em testes manuais no Windows, pode-se usar o
 \cod{certutil -hashfile arquivo SHA256}. Para o modo ASCII, a comparação deve ser feita sobre
 arquivos de texto e levar em conta que as conversões de fim de linha podem alterar o tamanho em bytes.
+
+\subsection{Qualidade do código-fonte}
+
+Além de funcionar, o código foi organizado para ser lido, mantido e testado. O Quadro~\ref{q:qual}
+resume os critérios adotados e como cada um foi verificado.
+
+{\singlespacing\small
+\renewcommand{\arraystretch}{1.25}
+\arrayrulecolor{azulborda}
+\begin{longtable}{|p{\cw{0.22}}|p{\cw{0.46}}|p{\cw{0.28}}|}
+\caption{Critérios de qualidade do código e evidências}\label{q:qual}\\
+\hline
+\rowcolor{azulescuro}\hd{Critério} & \hd{Prática adotada} & \hd{Evidência}\\\hline
+\endfirsthead
+\hline
+\rowcolor{azulescuro}\hd{Critério} & \hd{Prática adotada} & \hd{Evidência}\\\hline
+\endhead
+\multicolumn{3}{r}{\footnotesize\textit{Continua na próxima página}}\\
+\endfoot
+\multicolumn{3}{l}{\small\textbf{Fonte:} \autores}\\
+\endlastfoot
+Modularidade & Formato de mensagem e utilitários de rede em \cod{common}; diferenças de sistema isoladas em \cod{platform.h}; servidor e cliente só com lógica de aplicação & Seção~7; Quadro~\ref{q:arquivos}\\\hline
+Legibilidade & Funções com uma responsabilidade (\cod{handle_get}, \cod{handle_put}, \cod{handle_delete}, \cod{send_all}); nomes descritivos; constantes nomeadas em \cod{protocol.h} em vez de números soltos & Seções~4 a 6\\\hline
+Documentação no código & Cabeçalhos explicam o que cada função faz e por que; cerca de 820 linhas de comentário em 3.200 de código em C (aproximadamente um quarto do total), com ênfase nas decisões não óbvias & arquivos \cod{.c} e \cod{.h}\\\hline
+Tratamento de erros & Retorno de toda chamada de rede verificado; erros traduzidos em mensagens ao usuário; recursos liberados em todos os caminhos de falha & Figura~\ref{fig:fluxo}; Quadro~\ref{q:problemas}\\\hline
+Segurança de entrada & Todo valor vindo da rede é validado antes do uso: tamanho de pacote, porta do PORT, nome de arquivo e de usuário & Seção~5\\\hline
+Robustez de dados & Gravação em \cod{.part} com substituição ao final; reserva de arquivo com regra de leitores e escritor; ordem fixa de \textit{locks} & Testes T09 e T10\\\hline
+Compilação limpa & Zero avisos com \cod{-Wall -Wextra} em \cod{gcc} 13.3 e \cod{clang}; mesma base compila em duas famílias de compiladores & Seção~9.2\\\hline
+Análise dinâmica & Sem relatos de \textit{AddressSanitizer}, \textit{UndefinedBehaviorSanitizer} e \textit{ThreadSanitizer} nas 16 execuções de teste & Seção~9.2\\\hline
+Testes automatizados & 16 cenários com executáveis reais, comparação por \textit{hash} e falha automática se um \textit{sanitizer} reclamar; aprovados em Linux e Windows & Quadro~\ref{q:testes}\\\hline
+Portabilidade & Um único código-fonte para Windows, Linux e macOS, sem condicionais espalhadas pela lógica & Seção~7\\\hline
+\end{longtable}}
+
+Como pontos a melhorar, \cod{server.c} concentra mais de 1.200 linhas e poderia ser dividido em
+módulos (tabela de controle, comandos de arquivo e sessões), e a cobertura dos testes foi medida
+pelos cenários, não por uma ferramenta de cobertura de linhas.
+
 
 % ------------------------------------- 9 CONFORMIDADE E LIMITAÇÕES --------
 \primaria{ANÁLISE DE CONFORMIDADE E LIMITAÇÕES}
